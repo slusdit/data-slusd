@@ -1,11 +1,9 @@
 import { auth } from "@/auth";
-import { runQuery } from "@/lib/aeries";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import prisma from "@/lib/db";
 
-import SyncGradeDistributionButton from "../components/SyncGradeDistributionButton";
 import GradeDistribution from "../components/GradeDistribution";
 import { aggregateTeacherGradeSummaries, getHighestIndexTermFromDatabase } from "@/lib/syncGradeDistribution";
 
@@ -45,6 +43,19 @@ export default async function GradeDistributionPage() {
     const schoolYearOptions = [...new Set(rawData.map(item => item.schoolYear).filter((v): v is string => Boolean(v)))].sort().reverse();
     const periodOptions = [...new Set(rawData.map(item => item.period).filter((v): v is string => Boolean(v)))].sort();
 
+    // Which schools have grades, and which terms each school year has: the School and
+    // Term dropdowns offer these whatever is currently loaded.
+    const coverage = await prisma.gradeDistribution.groupBy({
+        by: ['sc', 'schoolYear', 'term'],
+        where: schoolFilter ? { sc: { in: schoolFilter } } : undefined,
+    });
+    const schoolCodes = [...new Set(coverage.map(item => String(item.sc)))];
+    const termsByYear: Record<string, string[]> = {};
+    for (const item of coverage) {
+        const terms = (termsByYear[item.schoolYear] ??= []);
+        if (!terms.includes(item.term)) terms.push(item.term);
+    }
+
     // Defaults first, then aggregate only the default year and term (finding P6);
     // the client re-queries through the server action whenever a filter changes.
     const termFilter = (session?.user?.activeSchool > 10) ? session?.user?.activeSchool : undefined;
@@ -75,7 +86,9 @@ export default async function GradeDistributionPage() {
                         specialEdOptions,
                         ardOptions,
                         schoolYearOptions,
-                        periodOptions
+                        periodOptions,
+                        termsByYear,
+                        schoolCodes
                     }}
                     activeSchool={session.user.activeSchool.toString()}
                     user={session.user}

@@ -62,6 +62,6 @@ export const GRID_MODULES: Module[] = [
   ExcelExportModule,
   PdfExportModule,
 
-  // audit log: expandable before/after rows
+  // expandable rows: audit log before/after, grade distribution student lists
   MasterDetailModule,
 ];
