@@ -20,11 +20,11 @@ import {
   useRef,
   useState,
 } from "react";
-import Link from "next/link";
+import { StudentLink } from "@/app/components/StudentPanel";
 import { useTheme } from "next-themes";
 import { AgGridReact } from "ag-grid-react";
 import { multiRowSelection, selectionColumnDef } from "@/lib/agGridSelection";
-import type { ColDef, GridApi, GridReadyEvent, StateUpdatedEvent } from "ag-grid-community";
+import type { ColDef, GridApi, GridReadyEvent, GridState, StateUpdatedEvent } from "ag-grid-community";
 import { dataGridTheme } from "@/lib/agGridTheme";
 import { inferNumericColumn } from "@/lib/reportTotals";
 import { REPORT_EXCEL_EXPORT_DEFAULTS, REPORT_EXCEL_STYLES, XL_TOTALS, numberExcelClass } from "@/lib/excelStyles";
@@ -35,6 +35,7 @@ import {
   shouldPersist,
   type ParsedLayout,
 } from "@/lib/reportGridState";
+import { gridStateForView, type SavedViewState } from "@/lib/reportViews";
 
 // ---------- cell rendering ----------
 
@@ -49,7 +50,7 @@ export function formatNumberCell(value: unknown, percent: boolean): string {
   return Number.isInteger(n) ? n.toLocaleString() : n.toLocaleString(undefined, { maximumFractionDigits: 2 });
 }
 
-/** Links an `id` column to the student page when the row carries a school code. */
+/** Links an `id` column to the student (side panel, or page) when the row carries a school code. */
 const IdCellRenderer = (props: any) => {
   const sc = props.data?.sc || props.data?.SC || "";
   const value = props.value || "";
@@ -63,9 +64,8 @@ const IdCellRenderer = (props: any) => {
   if (!sc) return <div>{value}</div>;
 
   return (
-    <Link href={`/${sc}/student/${value}`} className="text-blue-500 hover:text-blue-700 hover:underline">
-      {value}
-    </Link>
+    // a plain click opens the student side panel; the link itself goes to the student page
+    <StudentLink sc={sc} id={value} />
   );
 };
 
@@ -216,6 +216,10 @@ export interface ReportDataGridHandle {
   /** Forget the saved layout for this report: columns, sort, grouping and pivot go back to the report's defaults. */
   resetLayout(): void;
   getApi(): GridApi | null;
+  /** What the grid shows now, for saving as a view (lib/reportViews); null before the grid is ready. */
+  getViewSource(): { gridState: GridState; defHidden: string[] } | null;
+  /** Show a saved view: its layout and its filters. It also becomes the remembered layout. Returns false with no grid. */
+  applyView(view: SavedViewState): boolean;
 }
 
 export interface ReportDataGridProps {
@@ -332,6 +336,26 @@ const ReportDataGrid = forwardRef<ReportDataGridHandle, ReportDataGridProps>(fun
         }
       },
       getApi: () => apiRef.current,
+      getViewSource() {
+        const gridApi = apiRef.current;
+        if (!gridApi || gridApi.isDestroyed()) return null;
+        return { gridState: gridApi.getState(), defHidden: [...defHiddenRef.current] };
+      },
+      applyView(view) {
+        const gridApi = apiRef.current;
+        if (!gridApi || gridApi.isDestroyed()) return false;
+        // setState replaces the state: a view saved without filters clears the current ones
+        const state = gridStateForView(view, defHiddenRef.current);
+        gridApi.setState(state);
+        if (storageKey) {
+          try {
+            localStorage.setItem(storageKey, serializeLayout(state, defHiddenRef.current));
+          } catch {
+            // storage unavailable; the view is still applied
+          }
+        }
+        return true;
+      },
     }),
     [storageKey]
   );

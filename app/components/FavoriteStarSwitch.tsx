@@ -38,17 +38,17 @@ const FavoriteStarSwitch = ({
   }
 
   return (
-    <div className="flex items-center my-2">
+    <div className="flex items-center">
       <Tooltip>
         <TooltipTrigger asChild>
       <button
         onClick={handleToggleFavorite}
         aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
         aria-pressed={isFavorite}
-        className="p-1 rounded-full hover:bg-muted transition-colors"
+        className="inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
         <Star
-          className={`w-6 h-6 ${
+          className={`w-5 h-5 ${
               isFavorite
               ? "fill-yellow-400 text-yellow-400"
               : "text-muted-foreground"

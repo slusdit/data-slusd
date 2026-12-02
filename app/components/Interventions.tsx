@@ -15,7 +15,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import Link from "next/link";
+import { StudentLink } from "@/app/components/StudentPanel";
 
 interface Student {
   firstName: string;
@@ -46,14 +46,7 @@ const StudentLinkCellRenderer = (props: any) => {
   const id = props.value;
   const sc = props.data.sc;
 
-  return (
-    <Link
-      href={`/${sc}/student/${id}`}
-      className="text-blue-500 hover:text-blue-700 hover:underline"
-    >
-      {id}
-    </Link>
-  );
+  return <StudentLink sc={sc} id={id} />;
 };
 
 const LevelCellRenderer = (props: any) => {

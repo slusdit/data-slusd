@@ -3,26 +3,21 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { FileText, Upload, CheckCircle, AlertTriangle, Info } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import BackButton from "@/app/components/BackButton";
+import PageHeader from "@/app/components/PageHeader";
+
+export const metadata = { title: "IEP Upload" };
 
 const uploadIEP = () => {
   return (
     <div className="container mx-auto px-4 py-6 max-w-5xl">
-      <BackButton />
-      {/* Page Header */}
+      <PageHeader
+        title="IEP Upload Center"
+        crumbLabel="IEP Upload"
+        description="Upload and process Individualized Education Program documents"
+        icon={<FileText className="w-6 h-6" />}
+        className="mb-3"
+      />
       <div className="mb-8">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="flex items-center justify-center w-12 h-12 rounded-lg bg-primary/10">
-            <FileText className="w-6 h-6 text-primary" />
-          </div>
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight">IEP Upload Center</h1>
-            <p className="text-lg text-muted-foreground">
-              Upload and process Individualized Education Program documents
-            </p>
-          </div>
-        </div>
-        
         <div className="flex gap-2">
           <Badge variant="secondary" className="text-xs">
             Special Education

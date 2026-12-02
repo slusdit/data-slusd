@@ -2,6 +2,8 @@ import { auth } from "@/auth";
 import UnauthorizedButton from "../components/UnauthorizedButton";
 import AccessDenied from "../components/AccessDenied";
 
+export const metadata = { title: "Interventions" };
+
 export default async function InterventionsLayout({
     children,
 

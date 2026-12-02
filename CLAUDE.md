@@ -68,10 +68,18 @@ npx prisma studio       # Open Prisma Studio GUI
 - `lib/llm-client.ts` - LLM integration for query generation
 - `app/components/ReportDataGrid.tsx` - The one report grid (saved reports, AI and custom query results via `AdHocResultsGrid`)
 - `lib/reportGridState.ts` - Per-report saved grid layout (AG Grid state; filters are deliberately not saved)
+- `lib/reportViews.ts` / `app/components/ReportViewsMenu.tsx` - Saved report views: a user's own named arrangements of a report (layout plus filters, tab and chart type), one optionally the default the report opens in; stored per user in `ReportView` through `lib/actions/reportViews.ts` (own rows only, report access re-checked, refused while emulating)
 - `lib/chartOptions.ts` - `buildChartOptions`, the only builder for standalone AG Charts options
 - `lib/chartTypes.ts` - The chart types a report can use (bar, line, area, pie, donut, heatmap, box plot); `Query.chartTypeKey` is a free string, not the Prisma `CHARTTYPE` enum
 - `lib/agGridTheme.ts` - Shared grid themes (`dataGridTheme`, `adminGridTheme`)
 - `lib/excelStyles.ts` - Excel export styles; the style ids double as cell class names
+- `app/components/PageHeader.tsx`, `EmptyState.tsx`, `PageSkeleton.tsx` - The shared page heading (breadcrumb, title, actions), the "nothing to show" block, and the skeletons that `loading.tsx` files render; use these instead of building new ones per page
+- `app/components/ReportCardList.tsx` / `lib/reportCards.ts` - Report rows as cards on phone-width screens (`lib/useIsMobile.ts`); the report page offers a Cards/Table switch there, and exports need the Table view
+- `app/components/StudentPanel.tsx` - `StudentLink` (use for any link to a student) and the side panel it opens; data from the `getStudentSummary` server action, access rule `userCanViewStudentAt` in `lib/studentSummary.ts` (shared with the student page)
+- `app/components/Dashboard.tsx` - The home page: a stack of sections each user arranges for themselves (order, visibility, snapshot cards, favourite order and style, start page) in the Customize panel (`home/HomeCustomizer.tsx`); recently viewed and categories come from `HomeFinder.tsx`, fed only the role-filtered catalogue. The home page has no search box of its own: report search lives in the header (`CommandPalette`, which also lists favourites and categories)
+- `lib/homePrefs.ts` - Home sections, snapshot card definitions, who may see each card (`snapshotMetricsFor`), start page resolution, and the normalizers every saved preference passes through; stored per user in `UserPreference` (`lib/userPreferences.ts`, `lib/actions/preferences.ts`; saving is refused while emulating)
+- `lib/homeSnapshot.ts` / `lib/snapshotSql.ts` / `lib/snapshotMetrics.ts` - Snapshot card numbers (enrollment, attendance rate, chronic absence, D and F grades): Aeries SQL scoped by `@@asc`, pure summarizers, one streamed server component per card (`home/HomeSnapshot.tsx`). Check a query by hand with `npx tsx scripts/aeries-probe-snapshot.ts <dbYear> <sc>`
+- `lib/reportSearch.ts` / `lib/navPages.ts` - Report and page search for the header search box and Ctrl+K palette (`CommandPalette`); they only ever see the role-filtered catalogue and the pages the user's roles allow
 
 #### Data Models
 - Multi-tenant with school isolation

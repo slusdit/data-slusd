@@ -1,8 +1,11 @@
 import { auth, SessionUser } from "@/auth";
+import PageHeader from "@/app/components/PageHeader";
 import { redirect } from "next/navigation";
 import prisma from "@/lib/db";
 import ActiveSchool from "../components/ActiveSchool";
 import YearSelector from "../components/YearSelector";
+
+export const metadata = { title: "Profile" };
 
 /**
  * Profile: the same school picker as the header, fed from the user's
@@ -33,7 +36,7 @@ export default async function Profile() {
 
     return (
         <div className="container mx-auto py-6">
-            <h1 className="mb-6 text-3xl font-bold">Profile</h1>
+            <PageHeader title="Profile" />
             <div className="bg-card max-w-md rounded-lg border p-6 space-y-6">
                 <div>
                     <p className="text-lg font-semibold">{user.name}</p>

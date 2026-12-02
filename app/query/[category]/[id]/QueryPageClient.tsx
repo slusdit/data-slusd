@@ -2,7 +2,7 @@
 // Registers the AG Charts modules + licence for standalone charts on this page
 import "@/app/components/providers/AgChartsSetup";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useTheme } from "next-themes";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -89,7 +89,7 @@ import {
   Grid3x3,
   ChartCandlestick,
   Calculator,
-  History,
+  MoreHorizontal,
   X,
   Loader2,
 } from "lucide-react";
@@ -100,6 +100,14 @@ import { TotalSpec, computeTotalsRow, pickLabelColumn } from "@/lib/reportTotals
 import { buildChartOptions } from "@/lib/chartOptions";
 import { chartTypeOptions as listChartTypes } from "@/lib/chartTypes";
 import { MAX_ROWS_LABEL } from "@/lib/reportLimits";
+import { addToReportHistory, getReportView, saveReportView } from "@/lib/reportHistory";
+import { filterChips } from "@/lib/filterSummary";
+import PageHeader from "@/app/components/PageHeader";
+import EmptyState from "@/app/components/EmptyState";
+import ReportCardList from "@/app/components/ReportCardList";
+import { useIsMobile } from "@/lib/useIsMobile";
+import ReportViewsMenu from "@/app/components/ReportViewsMenu";
+import { buildViewState, type ReportViewRow, type SavedViewState } from "@/lib/reportViews";
 
 interface Category {
   id: string;
@@ -147,6 +155,8 @@ interface QueryPageClientProps {
   truncated?: boolean;
   /** parsed Query.totalColumns; empty = no footer */
   totalSpecs?: TotalSpec[];
+  /** the signed-in user's saved views of this report, default first */
+  views?: ReportViewRow[];
 }
 
 // Quick stats interface
@@ -170,37 +180,7 @@ const CHART_TYPE_ICONS: Record<string, typeof BarChart> = {
   "box-plot": ChartCandlestick,
 };
 
-// Query history storage key
-const QUERY_HISTORY_KEY = "slusd-query-history";
-const MAX_HISTORY_ITEMS = 10;
-
-// Get query history from localStorage
-function getQueryHistory(): { id: string; name: string; category: string; timestamp: number }[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const history = localStorage.getItem(QUERY_HISTORY_KEY);
-    return history ? JSON.parse(history) : [];
-  } catch {
-    return [];
-  }
-}
-
-// Add to query history
-function addToQueryHistory(query: { id: string; name: string; category: string }) {
-  if (typeof window === "undefined") return;
-  try {
-    let history = getQueryHistory();
-    // Remove if already exists
-    history = history.filter((h) => h.id !== query.id);
-    // Add to beginning
-    history.unshift({ ...query, timestamp: Date.now() });
-    // Limit size
-    history = history.slice(0, MAX_HISTORY_ITEMS);
-    localStorage.setItem(QUERY_HISTORY_KEY, JSON.stringify(history));
-  } catch {
-    // Ignore storage errors
-  }
-}
+const NO_VIEWS: ReportViewRow[] = [];
 
 export default function QueryPageClient({
   query,
@@ -209,10 +189,9 @@ export default function QueryPageClient({
   user,
   error,
   urlCategory,
-  categories,
-  allQueries,
   truncated = false,
   totalSpecs = [],
+  views: initialViews = NO_VIEWS,
 }: QueryPageClientProps) {
   const router = useRouter();
   const { resolvedTheme } = useTheme();
@@ -224,48 +203,51 @@ export default function QueryPageClient({
 
   // New feature states
   const [chartType, setChartType] = useState((query.chartTypeKey || "bar").toLowerCase());
-  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isRefreshing, startRefresh] = useTransition();
   const [linkCopied, setLinkCopied] = useState(false);
   const [showStats, setShowStats] = useState(false);
-  const [queryHistory, setQueryHistory] = useState<{ id: string; name: string; category: string; timestamp: number }[]>([]);
+  // Phone-width screens list the rows as cards unless the table is asked for
+  const isMobile = useIsMobile();
+  const [mobileView, setMobileView] = useState<"cards" | "table">("cards");
+  const showCards = isMobile && mobileView === "cards";
+  // column filters set in the grid, shown as chips above it
+  const [filterModel, setFilterModel] = useState<Record<string, unknown>>({});
+  // when these rows arrived from the server; set on the client so server and browser agree
+  const [loadedAt, setLoadedAt] = useState<Date | null>(null);
 
-  // Load query history on mount and add current query
+  // Record the visit for "recently viewed" (home page)
   useEffect(() => {
-    setQueryHistory(getQueryHistory());
     if (query.id && query.name) {
-      addToQueryHistory({
-        id: query.id,
-        name: query.name,
-        category: query.category?.value || "general",
-      });
+      addToReportHistory({ id: query.id, name: query.name, category: query.category?.value || "uncategorized" });
     }
   }, [query.id, query.name, query.category?.value]);
 
-  // Filter categories by user roles
-  const userRoles = user?.roles || [];
-  const isSuperAdmin = userRoles.includes("SUPERADMIN");
+  // Come back to the tab and chart type this report was left in (this browser only).
+  // Read after mount: the server cannot see localStorage, so the first paint uses the defaults.
+  useEffect(() => {
+    const saved = getReportView(query.id);
+    if (saved.tab && query.chart) setActiveTab(saved.tab);
+    if (saved.chartType && query.chart) setChartType(saved.chartType);
+  }, [query.id, query.chart]);
 
-  const accessibleCategories = useMemo(() => {
-    return categories.filter((cat) => {
-      const categoryRoles = cat.roles?.map((r) => r.role) || [];
-      return (
-        isSuperAdmin ||
-        categoryRoles.length === 0 ||
-        userRoles.some((role) => categoryRoles.includes(role))
-      );
-    });
-  }, [categories, userRoles, isSuperAdmin]);
+  const changeTab = useCallback(
+    (tab: string) => {
+      setActiveTab(tab);
+      saveReportView(query.id, { tab });
+    },
+    [query.id]
+  );
+  const changeChartType = useCallback(
+    (type: string) => {
+      setChartType(type);
+      saveReportView(query.id, { chartType: type });
+    },
+    [query.id]
+  );
 
-  // Group queries by category
-  const queriesByCategory = useMemo(() => {
-    const grouped: Record<string, QueryItem[]> = {};
-    allQueries.forEach((q) => {
-      const catValue = q.category?.value || "uncategorized";
-      if (!grouped[catValue]) grouped[catValue] = [];
-      grouped[catValue].push(q);
-    });
-    return grouped;
-  }, [allQueries]);
+  useEffect(() => {
+    setLoadedAt(new Date());
+  }, [data]);
 
   // Calculate quick stats for numeric columns
   const quickStats = useMemo<QuickStats[]>(() => {
@@ -327,7 +309,10 @@ export default function QueryPageClient({
 
   // Export (finding U1): CSV and Excel (Enterprise), selection-aware, with feedback (U7)
   const exportToCSV = useCallback(() => {
-    if (!gridApi) return;
+    if (!gridApi || gridApi.isDestroyed()) {
+      toast.info("Switch to Table to export");
+      return;
+    }
     exportGridCsv(gridApi, query.name, selectedRows.length > 0);
     toast.success(
       selectedRows.length > 0 ? `Exported ${selectedRows.length} selected rows as CSV` : "Exported CSV"
@@ -335,15 +320,25 @@ export default function QueryPageClient({
   }, [gridApi, query.name, selectedRows.length]);
 
   const exportToExcel = useCallback(() => {
-    if (!gridApi) return;
+    if (!gridApi || gridApi.isDestroyed()) {
+      toast.info("Switch to Table to export");
+      return;
+    }
     exportGridExcel(gridApi, query.name, selectedRows.length > 0);
     toast.success(
       selectedRows.length > 0 ? `Exported ${selectedRows.length} selected rows as Excel` : "Exported Excel"
     );
   }, [gridApi, query.name, selectedRows.length]);
 
+  // ---- saved views (lib/reportViews): the user's own named arrangements of this report
+  const [views, setViews] = useState<ReportViewRow[]>(initialViews);
+  const [activeViewId, setActiveViewId] = useState<string | null>(null);
+  // the default view is applied once, when the grid first appears
+  const defaultViewApplied = useRef(false);
+
   const resetLayout = useCallback(() => {
     gridRef.current?.resetLayout();
+    setActiveViewId(null);
     toast.success("Layout reset");
   }, []);
 
@@ -361,28 +356,78 @@ export default function QueryPageClient({
     });
   }, []);
 
-  // Refresh data
+  // Re-run the report on the server; the spinner lasts as long as the request does
   const handleRefresh = useCallback(() => {
-    setIsRefreshing(true);
-    router.refresh();
-    setTimeout(() => {
-      setIsRefreshing(false);
-      toast.success("Data refreshed");
-    }, 1000);
+    startRefresh(() => router.refresh());
   }, [router]);
 
   const gridRef = useRef<ReportDataGridHandle>(null);
   // Only one of the Both / Chart tabs is mounted at a time, so one ref covers both.
   const chartRef = useRef<AgChartInstance>(null);
-  const handleGridReady = useCallback((api: GridApi) => setGridApi(api), []);
+  const showView = useCallback(
+    (view: { id: string; name: string; state: SavedViewState }, announce: boolean) => {
+      if (!gridRef.current?.applyView(view.state)) {
+        if (announce) toast.info("Switch to Table to use a view");
+        return;
+      }
+      if (query.chart && view.state.tab) changeTab(view.state.tab);
+      if (query.chart && view.state.chartType) changeChartType(view.state.chartType);
+      setActiveViewId(view.id);
+      if (announce) toast.success(`Showing "${view.name}"`);
+    },
+    [query.chart, changeTab, changeChartType]
+  );
 
-  // Handle query selection change
-  const handleQueryChange = (queryId: string) => {
-    const selectedQuery = allQueries.find((q) => q.id === queryId);
-    if (selectedQuery) {
-      router.push(`/query/${selectedQuery.category?.value || "general"}/${queryId}`);
-    }
-  };
+  const handleGridReady = useCallback(
+    (api: GridApi) => {
+      setGridApi(api);
+      if (defaultViewApplied.current) return;
+      defaultViewApplied.current = true;
+      const defaultView = initialViews.find((view) => view.isDefault);
+      // after the grid has finished setting itself up
+      if (defaultView) setTimeout(() => showView(defaultView, false), 0);
+    },
+    [initialViews, showView]
+  );
+
+  const currentViewState = useCallback((): SavedViewState | null => {
+    const source = gridRef.current?.getViewSource();
+    if (!source) return null;
+    return buildViewState(source.gridState, source.defHidden, query.chart ? { tab: activeTab, chartType } : {});
+  }, [query.chart, activeTab, chartType]);
+
+  // Keep the filter chips in step with the grid's column filters
+  useEffect(() => {
+    if (!gridApi) return;
+    const sync = () => setFilterModel(gridApi.isDestroyed() ? {} : (gridApi.getFilterModel() ?? {}));
+    sync();
+    gridApi.addEventListener("filterChanged", sync);
+    return () => {
+      if (!gridApi.isDestroyed()) gridApi.removeEventListener("filterChanged", sync);
+    };
+  }, [gridApi]);
+
+  const chips = useMemo(
+    () =>
+      filterChips(filterModel, (colId) => {
+        if (!gridApi || gridApi.isDestroyed()) return undefined;
+        const column = gridApi.getColumn(colId);
+        return (column && gridApi.getDisplayNameForColumn(column, null)) || undefined;
+      }),
+    [filterModel, gridApi]
+  );
+
+  const clearFilter = useCallback(
+    async (colId: string) => {
+      if (!gridApi || gridApi.isDestroyed()) return;
+      await gridApi.setColumnFilterModel(colId, null);
+      gridApi.onFilterChanged();
+    },
+    [gridApi]
+  );
+  const clearAllFilters = useCallback(() => {
+    if (gridApi && !gridApi.isDestroyed()) gridApi.setFilterModel(null);
+  }, [gridApi]);
 
   // Chart type options: the shared list (lib/chartTypes) plus this report's saved type
   const chartTypeOptions = listChartTypes(query.chartTypeKey).map((opt) => ({
@@ -394,7 +439,7 @@ export default function QueryPageClient({
   if (error) {
     return (
       <div className="container mx-auto px-4 py-6">
-        <div className="flex flex-col items-center justify-center min-h-[400px] text-center">
+        <div role="alert" className="flex flex-col items-center justify-center min-h-[400px] text-center">
           <AlertCircle className="h-16 w-16 text-destructive mb-4" />
           <h2 className="text-xl font-semibold mb-2">Something went wrong</h2>
           <p className="text-muted-foreground max-w-md mb-4">{error}</p>
@@ -406,59 +451,41 @@ export default function QueryPageClient({
     );
   }
 
-  // Empty state
+  // Nothing came back: say so, and keep the way out (breadcrumb) and the way to retry
   if (!data || data.length === 0) {
     return (
       <div className="container mx-auto px-4 py-6">
-        <Breadcrumb className="mb-4">
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbLink href="/">Home</BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            {query.category && (
-              <>
-                <BreadcrumbItem>
-                  <BreadcrumbLink href={`/query/${query.category.value}`}>
-                    {query.category.label}
-                  </BreadcrumbLink>
-                </BreadcrumbItem>
-                <BreadcrumbSeparator />
-              </>
-            )}
-            <BreadcrumbItem>
-              <BreadcrumbPage>{query.name}</BreadcrumbPage>
-            </BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
-
-        <Card>
-          <CardHeader>
-            <div className="flex items-start justify-between gap-4">
-              <div className="space-y-2">
-                {query.category && <Badge variant="outline">{query.category.label}</Badge>}
-                <h1 className="text-2xl font-bold">{query.name}</h1>
-              </div>
-              <FavoriteStarSwitch queryId={query.id} user={user} />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-col items-center justify-center min-h-[300px] text-center">
-              <FileSpreadsheet className="h-16 w-16 text-muted-foreground mb-4" />
-              <h2 className="text-xl font-semibold mb-2">No Results Found</h2>
-              <p className="text-muted-foreground max-w-md">
-                This query returned no data. Try adjusting your parameters or check back later.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+        <PageHeader
+          title={query.name}
+          description={query.description || undefined}
+          crumbs={
+            query.category
+              ? [{ label: query.category.label, href: `/query/${encodeURIComponent(query.category.value)}` }]
+              : []
+          }
+          actions={<FavoriteStarSwitch queryId={query.id} user={user} />}
+        />
+        <EmptyState
+          variant="page"
+          icon={<FileSpreadsheet />}
+          title="This report has no rows right now"
+          description="The report ran, but nothing matched for the school and year selected at the top of the page. Try another school or year, or run it again later."
+        >
+          <Button variant="outline" onClick={handleRefresh} disabled={isRefreshing}>
+            <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? "animate-spin" : ""}`} />
+            Run again
+          </Button>
+        </EmptyState>
       </div>
     );
   }
 
   // Render grid (finding U1): shared ReportDataGrid, responsive height (fills the
   // viewport on desktop, 70% of it on small screens instead of a fixed calc)
-  const renderGrid = (minHeight: string = "400px") => (
+  const renderGrid = (minHeight: string = "400px") =>
+    showCards ? (
+      <ReportCardList rows={data} hiddenColumns={hiddenColumns} totals={pinnedBottomRow?.[0]} />
+    ) : (
     <div className="w-full h-[70vh] md:h-[calc(100vh-280px)]" style={{ minHeight }}>
       <ReportDataGrid
         ref={gridRef}
@@ -471,7 +498,17 @@ export default function QueryPageClient({
         onFilteredRowsChanged={setFilteredData}
       />
     </div>
-  );
+    );
+
+  // Leaving the table drops its filters and selection, so counts, chart and totals go back to every row
+  const chooseMobileView = (view: "cards" | "table") => {
+    if (view === "cards") {
+      setFilteredData(data);
+      setSelectedRows([]);
+      setFilterModel({});
+    }
+    setMobileView(view);
+  };
 
   // Render chart
   const renderChart = (height: number = 400) => (
@@ -530,199 +567,203 @@ export default function QueryPageClient({
         </div>
       )}
 
-      {/* Header Card */}
-      <Card>
-        <CardHeader className="pb-4">
-          <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-            {/* Left side - Query info */}
-            <div className="space-y-3 flex-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                {query.category && <Badge variant="outline">{query.category.label}</Badge>}
-                <Badge variant="secondary">
-                  {filteredData.length === data.length
-                    ? `${data.length.toLocaleString()} rows`
-                    : `${filteredData.length.toLocaleString()} of ${data.length.toLocaleString()} rows`}
-                </Badge>
-                {selectedRows.length > 0 && (
-                  <Badge variant="default">{selectedRows.length} selected</Badge>
-                )}
-              </div>
-              <h1 className="text-2xl font-bold">{query.name}</h1>
-
-              {/* Collapsible Description */}
-              {query.description && (
-                <Collapsible open={descriptionOpen} onOpenChange={setDescriptionOpen}>
-                  <CollapsibleTrigger asChild>
-                    <Button variant="ghost" size="sm" className="p-0 h-auto text-muted-foreground hover:text-foreground no-print">
-                      <ChevronDown className={`h-4 w-4 mr-1 transition-transform ${descriptionOpen ? "rotate-180" : ""}`} />
-                      {descriptionOpen ? "Hide" : "Show"} description
-                    </Button>
-                  </CollapsibleTrigger>
-                  <CollapsibleContent className="pt-2">
-                    <p className="text-muted-foreground">{query.description}</p>
-                  </CollapsibleContent>
-                </Collapsible>
-              )}
-            </div>
-
-            {/* Right side - Actions */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 no-print">
-              {/* Reports Dropdown */}
-              <Select value={query.id} onValueChange={handleQueryChange}>
-                <SelectTrigger className="w-[220px]">
-                  <FolderOpen className="h-4 w-4 mr-2 shrink-0" />
-                  <SelectValue placeholder="Switch report..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {/* Recent queries */}
-                  {queryHistory.length > 0 && (
-                    <SelectGroup>
-                      <SelectLabel className="flex items-center gap-2">
-                        <History className="h-3 w-3" />
-                        Recent
-                      </SelectLabel>
-                      {queryHistory.slice(0, 5).map((h) => (
-                        <SelectItem key={`history-${h.id}`} value={h.id}>
-                          {h.name}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  )}
-                  {accessibleCategories.map((cat) => {
-                    const catQueries = queriesByCategory[cat.value] || [];
-                    if (catQueries.length === 0) return null;
-                    return (
-                      <SelectGroup key={cat.id}>
-                        <SelectLabel className="flex items-center gap-2">
-                          <FolderOpen className="h-3 w-3" />
-                          {cat.label}
-                        </SelectLabel>
-                        {catQueries.map((q) => (
-                          <SelectItem key={q.id} value={q.id}>
-                            {q.name}
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    );
-                  })}
-                </SelectContent>
-              </Select>
-
-              <div className="flex items-center gap-2">
-                {/* Refresh button */}
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      onClick={handleRefresh}
-                      disabled={isRefreshing}
-                      aria-label="Refresh data"
-                    >
-                      <RefreshCw className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`} />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>Refresh data</TooltipContent>
-                </Tooltip>
-
-                {/* Quick stats button */}
-                {quickStats.length > 0 && (
-                  <Dialog open={showStats} onOpenChange={setShowStats}>
-                    <DialogTrigger asChild>
-                      <Button variant="outline" size="icon" aria-label="Quick statistics">
-                        <Calculator className="h-4 w-4" />
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent className="max-w-2xl">
-                      <DialogHeader>
-                        <DialogTitle>Quick Statistics</DialogTitle>
-                        <DialogDescription>
-                          {selectedRows.length > 0
-                            ? `Statistics for ${selectedRows.length} selected rows`
-                            : `Statistics for ${filteredData.length} rows`}
-                        </DialogDescription>
-                      </DialogHeader>
-                      <div className="grid gap-4 max-h-[60vh] overflow-auto">
-                        {quickStats.map((stat) => (
-                          <Card key={stat.column}>
-                            <CardHeader className="py-3">
-                              <CardTitle className="text-sm font-medium">{stat.column}</CardTitle>
-                            </CardHeader>
-                            <CardContent className="pt-0">
-                              <div className="grid grid-cols-5 gap-4 text-sm">
-                                <div>
-                                  <p className="text-muted-foreground">Sum</p>
-                                  <p className="font-medium">{stat.sum.toLocaleString(undefined, { maximumFractionDigits: 2 })}</p>
-                                </div>
-                                <div>
-                                  <p className="text-muted-foreground">Average</p>
-                                  <p className="font-medium">{stat.avg.toLocaleString(undefined, { maximumFractionDigits: 2 })}</p>
-                                </div>
-                                <div>
-                                  <p className="text-muted-foreground">Min</p>
-                                  <p className="font-medium">{stat.min.toLocaleString(undefined, { maximumFractionDigits: 2 })}</p>
-                                </div>
-                                <div>
-                                  <p className="text-muted-foreground">Max</p>
-                                  <p className="font-medium">{stat.max.toLocaleString(undefined, { maximumFractionDigits: 2 })}</p>
-                                </div>
-                                <div>
-                                  <p className="text-muted-foreground">Count</p>
-                                  <p className="font-medium">{stat.count.toLocaleString()}</p>
-                                </div>
-                              </div>
-                            </CardContent>
-                          </Card>
-                        ))}
-                      </div>
-                    </DialogContent>
-                  </Dialog>
-                )}
-
-                {/* Share/Export dropdown */}
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="sm">
-                      <Share2 className="h-4 w-4 mr-2" />
-                      Share
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={copyShareLink}>
-                      {linkCopied ? <Check className="h-4 w-4 mr-2" /> : <LinkIcon className="h-4 w-4 mr-2" />}
-                      {linkCopied ? "Copied!" : "Copy link"}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={exportToCSV}>
-                      <Download className="h-4 w-4 mr-2" />
-                      Export CSV {selectedRows.length > 0 && `(${selectedRows.length})`}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={exportToExcel}>
-                      <FileSpreadsheet className="h-4 w-4 mr-2" />
-                      Export Excel {selectedRows.length > 0 && `(${selectedRows.length})`}
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={resetLayout}>
-                      <RotateCcw className="h-4 w-4 mr-2" />
-                      Reset layout
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={handlePrint}>
-                      <Printer className="h-4 w-4 mr-2" />
-                      Print
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-
+      {/* Header: one row. Left: the favourite star, title and counts. Right: one toolbar of
+          same-height controls: refresh (showing when the data was loaded), Views, and the rest */}
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex min-w-0 items-center gap-1">
+              <span className="no-print -ml-1.5">
                 <FavoriteStarSwitch queryId={query.id} user={user} />
-              </div>
+              </span>
+              <h1 className="text-2xl font-bold tracking-tight">{query.name}</h1>
             </div>
+            <Badge variant="secondary">
+              {filteredData.length === data.length
+                ? `${data.length.toLocaleString()} rows`
+                : `${filteredData.length.toLocaleString()} of ${data.length.toLocaleString()} rows`}
+            </Badge>
+            {selectedRows.length > 0 && <Badge variant="default">{selectedRows.length} selected</Badge>}
           </div>
-        </CardHeader>
-      </Card>
+          {query.description && (
+            <button
+              type="button"
+              onClick={() => setDescriptionOpen((open) => !open)}
+              aria-expanded={descriptionOpen}
+              title={descriptionOpen ? "Show less" : "Show the full description"}
+              className={`block max-w-3xl text-left text-sm text-muted-foreground hover:text-foreground print:whitespace-normal ${descriptionOpen ? "" : "truncate"}`}
+            >
+              {query.description}
+            </button>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5 no-print">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleRefresh}
+                disabled={isRefreshing}
+                aria-label={loadedAt ? `Refresh data (loaded ${loadedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })})` : "Refresh data"}
+                className="h-9 gap-1.5 px-2 font-normal text-muted-foreground hover:text-foreground"
+              >
+                <RefreshCw className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`} />
+                {loadedAt && (
+                  <span className="hidden text-xs tabular-nums sm:inline">
+                    {loadedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+                  </span>
+                )}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              {loadedAt ? `Data as of ${loadedAt.toLocaleString()}. Click to refresh.` : "Refresh data"}
+            </TooltipContent>
+          </Tooltip>
+
+          <ReportViewsMenu
+            queryId={query.id}
+            views={views}
+            onViewsChange={setViews}
+            activeViewId={activeViewId}
+            onActiveViewChange={setActiveViewId}
+            onApply={(view) => showView(view, true)}
+            getCurrentState={currentViewState}
+            readOnlyReason={user.isEmulating ? "Views cannot be changed while emulating another user." : null}
+          />
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon" className="h-9 w-9" aria-label="More actions" title="Export, print, share and more">
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={exportToExcel}>
+                <FileSpreadsheet className="h-4 w-4 mr-2" />
+                Export Excel {selectedRows.length > 0 && `(${selectedRows.length})`}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={exportToCSV}>
+                <Download className="h-4 w-4 mr-2" />
+                Export CSV {selectedRows.length > 0 && `(${selectedRows.length})`}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handlePrint}>
+                <Printer className="h-4 w-4 mr-2" />
+                Print
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={copyShareLink}>
+                {linkCopied ? <Check className="h-4 w-4 mr-2" /> : <LinkIcon className="h-4 w-4 mr-2" />}
+                {linkCopied ? "Copied!" : "Copy link"}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              {quickStats.length > 0 && (
+                <DropdownMenuItem onClick={() => setShowStats(true)}>
+                  <Calculator className="h-4 w-4 mr-2" />
+                  Quick statistics
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem onClick={resetLayout}>
+                <RotateCcw className="h-4 w-4 mr-2" />
+                Reset layout
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+
+      {/* Quick statistics, opened from the More menu */}
+      <Dialog open={showStats} onOpenChange={setShowStats}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Quick Statistics</DialogTitle>
+            <DialogDescription>
+              {selectedRows.length > 0
+                ? `Statistics for ${selectedRows.length} selected rows`
+                : `Statistics for ${filteredData.length} rows`}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 max-h-[60vh] overflow-auto">
+            {quickStats.map((stat) => (
+              <Card key={stat.column}>
+                <CardHeader className="py-3">
+                  <CardTitle className="text-sm font-medium">{stat.column}</CardTitle>
+                </CardHeader>
+                <CardContent className="pt-0">
+                  <div className="grid grid-cols-5 gap-4 text-sm">
+                    {(
+                      [
+                        ["Sum", stat.sum.toLocaleString(undefined, { maximumFractionDigits: 2 })],
+                        ["Average", stat.avg.toLocaleString(undefined, { maximumFractionDigits: 2 })],
+                        ["Min", stat.min.toLocaleString(undefined, { maximumFractionDigits: 2 })],
+                        ["Max", stat.max.toLocaleString(undefined, { maximumFractionDigits: 2 })],
+                        ["Count", stat.count.toLocaleString()],
+                      ] as const
+                    ).map(([label, value]) => (
+                      <div key={label}>
+                        <p className="text-muted-foreground">{label}</p>
+                        <p className="font-medium">{value}</p>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Active column filters */}
+      {chips.length > 0 && !showCards && (
+        <div className="flex flex-wrap items-center gap-2 no-print" aria-label="Active filters">
+          <Filter className="h-4 w-4 text-muted-foreground" />
+          {chips.map((chip) => (
+            <Badge key={chip.colId} variant="outline" className="gap-1 py-1 font-normal">
+              <span className="font-medium">{chip.column}:</span>
+              <span className="max-w-[16rem] truncate">{chip.summary}</span>
+              <button
+                type="button"
+                onClick={() => clearFilter(chip.colId)}
+                aria-label={`Clear the ${chip.column} filter`}
+                className="ml-1 rounded-sm opacity-60 hover:opacity-100"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </Badge>
+          ))}
+          <Button variant="ghost" size="sm" className="h-7 px-2" onClick={clearAllFilters}>
+            Clear all
+          </Button>
+        </div>
+      )}
+
+      {/* Phone-width screens: rows as cards, or the full table */}
+      {isMobile && (
+        <div role="group" aria-label="Show rows as" className="flex gap-2 no-print">
+          <Button
+            variant={showCards ? "default" : "outline"}
+            size="sm"
+            aria-pressed={showCards}
+            onClick={() => chooseMobileView("cards")}
+          >
+            <LayoutGrid className="h-4 w-4 mr-2" />
+            Cards
+          </Button>
+          <Button
+            variant={showCards ? "outline" : "default"}
+            size="sm"
+            aria-pressed={!showCards}
+            onClick={() => chooseMobileView("table")}
+          >
+            <Table className="h-4 w-4 mr-2" />
+            Table
+          </Button>
+        </div>
+      )}
 
       {/* Chart and Table Content */}
       {query.chart ? (
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <Tabs value={activeTab} onValueChange={changeTab}>
           <div className="flex items-center justify-between flex-wrap gap-2 no-print">
             <TabsList>
               <TabsTrigger value="both" className="gap-2">
@@ -742,8 +783,8 @@ export default function QueryPageClient({
             <div className="flex items-center gap-2">
               {/* Chart type switcher */}
               {(activeTab === "chart" || activeTab === "both") && (
-                <Select value={chartType} onValueChange={setChartType}>
-                  <SelectTrigger className="w-[130px]">
+                <Select value={chartType} onValueChange={changeChartType}>
+                  <SelectTrigger className="h-9 w-[130px]">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -770,13 +811,6 @@ export default function QueryPageClient({
                 />
               )}
 
-              {/* Filter indicator */}
-              {filteredData.length !== data.length && (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Filter className="h-4 w-4" />
-                  Filtered
-                </div>
-              )}
             </div>
           </div>
 
