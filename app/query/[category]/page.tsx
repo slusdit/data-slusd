@@ -1,10 +1,9 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth, SessionUser } from "@/auth";
 import { getReportCatalogueFor } from "@/lib/reportCatalogue";
 import PageHeader from "@/app/components/PageHeader";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { FileSpreadsheet } from "lucide-react";
+import CategoryReportList from "@/app/components/CategoryReportList";
+import { Card, CardContent } from "@/components/ui/card";
 
 interface PageProps {
   params: Promise<{ category: string }>;
@@ -45,23 +44,7 @@ export default async function CategoryPage({ params }: PageProps) {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {reports.map((report) => (
-            <Link key={report.id} href={`/query/${encodeURIComponent(value)}/${report.id}`} className="group">
-              <Card className="h-full transition-colors group-hover:border-primary">
-                <CardHeader>
-                  <CardTitle className="flex items-start gap-2 text-base">
-                    <FileSpreadsheet className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                    <span className="group-hover:text-primary">{report.name}</span>
-                  </CardTitle>
-                  {report.description && (
-                    <CardDescription className="line-clamp-3">{report.description}</CardDescription>
-                  )}
-                </CardHeader>
-              </Card>
-            </Link>
-          ))}
-        </div>
+        <CategoryReportList reports={reports} />
       )}
     </div>
   );

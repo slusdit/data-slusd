@@ -28,6 +28,7 @@ const loadCatalogue = unstable_cache(
           id: true,
           name: true,
           description: true,
+          chart: true,
           publicQuery: true,
           roles: { select: { role: true } },
           category: {
@@ -44,7 +45,8 @@ const loadCatalogue = unstable_cache(
     ]);
     return { categories, queries };
   },
-  ["report-catalogue"],
+  // v2: reports carry `chart`; a new key so an entry cached before that is not reused
+  ["report-catalogue-v2"],
   { tags: [REPORT_CATALOGUE_TAG], revalidate: 3600 }
 );
 
@@ -54,6 +56,8 @@ export type CatalogueQuery = {
   id: string;
   name: string;
   description: string;
+  /** true when the report draws a chart as well as a table */
+  chart: boolean;
   category: { id: string; label: string; value: string } | null;
 };
 
@@ -71,6 +75,7 @@ export async function getReportCatalogueFor(user: AuthzUser): Promise<{
         id: q.id,
         name: q.name,
         description: q.description,
+        chart: q.chart,
         category: q.category
           ? { id: q.category.id, label: q.category.label, value: q.category.value }
           : null,
