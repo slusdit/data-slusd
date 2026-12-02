@@ -84,6 +84,8 @@ import {
   PieChart,
   BarChart,
   TrendingUp,
+  Grid3x3,
+  ChartCandlestick,
   Calculator,
   History,
   X,
@@ -94,6 +96,7 @@ import FavoriteStarSwitch from "@/app/components/FavoriteStarSwitch";
 import { SessionUser } from "@/auth";
 import { TotalSpec, computeTotalsRow, pickLabelColumn } from "@/lib/reportTotals";
 import { buildChartOptions } from "@/lib/chartOptions";
+import { chartTypeOptions as listChartTypes } from "@/lib/chartTypes";
 import { MAX_ROWS_LABEL } from "@/lib/reportLimits";
 
 interface Category {
@@ -154,6 +157,17 @@ interface QuickStats {
   count: number;
 }
 
+// Icons for the chart type switcher, keyed by lib/chartTypes value
+const CHART_TYPE_ICONS: Record<string, typeof BarChart> = {
+  bar: BarChart,
+  line: LineChart,
+  area: TrendingUp,
+  pie: PieChart,
+  donut: PieChart,
+  heatmap: Grid3x3,
+  "box-plot": ChartCandlestick,
+};
+
 // Query history storage key
 const QUERY_HISTORY_KEY = "slusd-query-history";
 const MAX_HISTORY_ITEMS = 10;
@@ -207,7 +221,7 @@ export default function QueryPageClient({
   const [descriptionOpen, setDescriptionOpen] = useState(false);
 
   // New feature states
-  const [chartType, setChartType] = useState(query.chartTypeKey || "bar");
+  const [chartType, setChartType] = useState((query.chartTypeKey || "bar").toLowerCase());
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [showStats, setShowStats] = useState(false);
@@ -366,14 +380,11 @@ export default function QueryPageClient({
     }
   };
 
-  // Chart type options
-  const chartTypeOptions = [
-    { value: "bar", label: "Bar", icon: BarChart },
-    { value: "line", label: "Line", icon: LineChart },
-    { value: "area", label: "Area", icon: TrendingUp },
-    { value: "pie", label: "Pie", icon: PieChart },
-    { value: "donut", label: "Donut", icon: PieChart },
-  ];
+  // Chart type options: the shared list (lib/chartTypes) plus this report's saved type
+  const chartTypeOptions = listChartTypes(query.chartTypeKey).map((opt) => ({
+    ...opt,
+    icon: CHART_TYPE_ICONS[opt.value] ?? BarChart,
+  }));
 
   // Error state
   if (error) {
@@ -732,7 +743,7 @@ export default function QueryPageClient({
                   </SelectTrigger>
                   <SelectContent>
                     {chartTypeOptions.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value}>
+                      <SelectItem key={opt.value} value={opt.value} title={opt.hint}>
                         <div className="flex items-center gap-2">
                           <opt.icon className="h-4 w-4" />
                           {opt.label}
