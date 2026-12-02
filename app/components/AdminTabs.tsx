@@ -45,17 +45,32 @@ type AdminTabsProps = {
 const TAB_IDS = ["users", "roles", "queries", "categories", "fragments", "settings", "audit"] as const;
 type TabId = (typeof TAB_IDS)[number];
 
-// Tailwind only generates classes it can see, so the column count must be an
-// explicit map rather than a template string (finding U9).
-const GRID_COLS: Record<number, string> = {
-  1: "grid-cols-1",
-  2: "grid-cols-2",
-  3: "grid-cols-3",
-  4: "grid-cols-4",
-  5: "grid-cols-5",
-  6: "grid-cols-6",
-  7: "grid-cols-7",
-};
+// The tabs in the order shown, under three headings so seven tabs read as three jobs.
+const TAB_GROUPS: { label: string; tabs: { id: TabId; label: string; icon: typeof Users }[] }[] = [
+  {
+    label: "People",
+    tabs: [
+      { id: "users", label: "Users", icon: Users },
+      { id: "roles", label: "Roles", icon: Shield },
+    ],
+  },
+  {
+    label: "Reports",
+    tabs: [
+      // the id stays "queries" so existing links (?tab=queries) keep working
+      { id: "queries", label: "Reports", icon: Database },
+      { id: "categories", label: "Categories", icon: Tags },
+    ],
+  },
+  {
+    label: "System",
+    tabs: [
+      { id: "fragments", label: "AI Fragments", icon: Sparkles },
+      { id: "settings", label: "Settings", icon: Settings },
+      { id: "audit", label: "Audit", icon: ScrollText },
+    ],
+  },
+];
 
 export default function AdminTabs({
   users,
@@ -100,7 +115,9 @@ export default function AdminTabs({
     canSeeAuditTab && "audit",
   ].filter((t): t is TabId => Boolean(t));
 
-  const gridCols = GRID_COLS[visibleTabs.length] ?? "grid-cols-7";
+  const tabGroups = TAB_GROUPS.map((group) => ({ ...group, tabs: group.tabs.filter((tab) => visibleTabs.includes(tab.id)) })).filter(
+    (group) => group.tabs.length > 0
+  );
 
   // The active tab lives in the URL (?tab=) so it survives refreshes and can be linked (finding U9)
   const requested = searchParams.get("tab") as TabId | null;
@@ -118,49 +135,22 @@ export default function AdminTabs({
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-      <TabsList className={`grid w-full ${gridCols} mb-6`}>
-        {canSeeUsersTab && (
-          <TabsTrigger value="users" className="flex items-center gap-2">
-            <Users className="h-4 w-4" />
-            Users
-          </TabsTrigger>
-        )}
-        {canSeeRolesTab && (
-          <TabsTrigger value="roles" className="flex items-center gap-2">
-            <Shield className="h-4 w-4" />
-            Roles
-          </TabsTrigger>
-        )}
-        {canSeeQueryTabs && (
-          <TabsTrigger value="queries" className="flex items-center gap-2">
-            <Database className="h-4 w-4" />
-            Reports
-          </TabsTrigger>
-        )}
-        {canSeeQueryTabs && (
-          <TabsTrigger value="categories" className="flex items-center gap-2">
-            <Tags className="h-4 w-4" />
-            Categories
-          </TabsTrigger>
-        )}
-        {canSeeQueryTabs && (
-          <TabsTrigger value="fragments" className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4" />
-            AI Fragments
-          </TabsTrigger>
-        )}
-        {canSeeSettingsTab && (
-          <TabsTrigger value="settings" className="flex items-center gap-2">
-            <Settings className="h-4 w-4" />
-            Settings
-          </TabsTrigger>
-        )}
-        {canSeeAuditTab && (
-          <TabsTrigger value="audit" className="flex items-center gap-2">
-            <ScrollText className="h-4 w-4" />
-            Audit
-          </TabsTrigger>
-        )}
+      <TabsList className="mb-6 flex h-auto w-full flex-wrap items-end justify-start gap-x-6 gap-y-2 bg-transparent p-0">
+        {tabGroups.map((group) => (
+          <div key={group.label} role="group" aria-label={group.label} className="space-y-1">
+            <div className="px-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground" aria-hidden="true">
+              {group.label}
+            </div>
+            <div className="inline-flex h-10 items-center rounded-md bg-muted p-1 text-muted-foreground">
+              {group.tabs.map((tab) => (
+                <TabsTrigger key={tab.id} value={tab.id} className="flex items-center gap-2">
+                  <tab.icon className="h-4 w-4" />
+                  {tab.label}
+                </TabsTrigger>
+              ))}
+            </div>
+          </div>
+        ))}
       </TabsList>
 
       {canSeeUsersTab && (

@@ -120,3 +120,37 @@ export async function setCategoryRoleAccess(input: {
     return { ok: false, error: "Access could not be changed. Try again." };
   }
 }
+
+/**
+ * Put the categories in the given order (first id first): each gets its place in the
+ * list as its sort number. Ids left out keep their number.
+ */
+export async function reorderCategories(ids: string[]): Promise<{ ok: true; order: { id: string; sort: number }[] } | Failure> {
+  const actor = await editor();
+  if (!actor) return { ok: false, error: "Query editor access required." };
+  const ordered = cleanIds(ids);
+  if (ordered.length === 0) return { ok: true, order: [] };
+  try {
+    const before = await prisma.queryCategory.findMany({
+      where: { id: { in: ordered } },
+      select: { id: true, label: true, sort: true },
+    });
+    if (before.length !== ordered.length) return { ok: false, error: "The categories have changed. Reload the page and try again." };
+    const order = ordered.map((id, index) => ({ id, sort: index + 1 }));
+    await prisma.$transaction(order.map(({ id, sort }) => prisma.queryCategory.update({ where: { id }, data: { sort } })));
+    // the catalogue lists categories in this order
+    invalidateReportCatalogue();
+    const labels = new Map(before.map((category) => [category.id, category.label]));
+    await recordAudit({
+      actor,
+      action: "category.reorder",
+      entity: "QueryCategory",
+      before: [...before].sort((a, b) => a.sort - b.sort).map((category) => category.label),
+      after: ordered.map((id) => labels.get(id)),
+    });
+    return { ok: true, order };
+  } catch (error) {
+    console.error("Reordering categories failed:", error);
+    return { ok: false, error: "The order could not be saved. Try again." };
+  }
+}
