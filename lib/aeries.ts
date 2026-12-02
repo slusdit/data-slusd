@@ -15,6 +15,7 @@ import {
 import { getPoolForDatabase } from "./aeries-pool";
 import { stripSqlComments, validateQueryWhitelist, validateSchoolCodes } from "./sql-guard";
 import { MAX_ROWS } from "./reportLimits";
+import { applyStudentPlaceholders, studentScopeFor } from "./studentScope";
 
 export type SchooolCredentials = {
   id: number;
@@ -249,7 +250,8 @@ function substituteSchoolPlaceholder(
 /**
  * Resolve @@sc (every school the user may see), @@psc (primary school) and
  * @@asc (the school picker, intersected with the user's schools) from the
- * session, never from caller input (findings S2/S10).
+ * session, never from caller input (findings S2/S10). Student placeholders are filled
+ * last (lib/studentScope.ts).
  */
 async function applyScopePlaceholders(query: string, user: SessionUser): Promise<string> {
   if (query.includes("@@sc")) {
@@ -272,7 +274,8 @@ async function applyScopePlaceholders(query: string, user: SessionUser): Promise
     query = substituteSchoolPlaceholder(query, "@@asc", codes, true);
   }
 
-  return query;
+  // @@mystudents(...) / @@myclasses(...): a classroom-level user's own students
+  return applyStudentPlaceholders(query, studentScopeFor(user));
 }
 
 const TRANSIENT_MSSQL_CODES = new Set(["ETIMEOUT", "ECONNRESET", "ESOCKET", "ECONNCLOSED"]);

@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import UnauthorizedButton from "../components/UnauthorizedButton";
 import AccessDenied from "../components/AccessDenied";
+import { userIsClassroomScoped } from "@/lib/dataScope";
 
 export const metadata = { title: "Grade Distribution" };
 
@@ -14,7 +15,8 @@ export default async function GradedistributionLayout({
     const session = await auth()
     const userRoles = session?.user?.roles
 
-    if (!userRoles?.some(role => ["GRADEDISTRIBUTION", "SUPERADMIN", "PRINCIPAL"].includes(role))) {
+    // The page shows whole-school grades, so a classroom-level user is refused whatever roles they hold
+    if (userIsClassroomScoped(session?.user) || !userRoles?.some(role => ["GRADEDISTRIBUTION", "SUPERADMIN", "PRINCIPAL"].includes(role))) {
       return <AccessDenied />;
     }
 

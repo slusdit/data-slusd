@@ -55,14 +55,17 @@ test("userMaySetActiveSchool", async (t) => {
 });
 
 test("userCanRunQuery", async (t) => {
-  const hrQuery = { roles: [{ role: "HR" }], category: { roles: [] } };
-  const disciplineCategory = { roles: [], category: { roles: [{ role: "DISCIPLINE" }] } };
+  // every report here is limited by school, so only the role part of the rule is in play
+  // (the limit part is covered in lib/dataScope.test.ts)
+  const query = "select * from STU where SC = @@asc";
+  const hrQuery = { query, roles: [{ role: "HR" }], category: { roles: [] } };
+  const disciplineCategory = { query, roles: [], category: { roles: [{ role: "DISCIPLINE" }] } };
   await t.test("admins may run anything", () => {
     assert.equal(userCanRunQuery({ admin: true }, hrQuery), true);
   });
   await t.test("public reports are open to any signed-in user", () => {
     assert.equal(
-      userCanRunQuery({ roles: ["TEACHER"] }, { publicQuery: true, roles: [{ role: "HR" }] }),
+      userCanRunQuery({ roles: ["TEACHER"] }, { query, publicQuery: true, roles: [{ role: "HR" }] }),
       true
     );
   });
@@ -76,8 +79,10 @@ test("userCanRunQuery", async (t) => {
     assert.equal(userCanRunQuery({}, hrQuery), false);
   });
   await t.test("legacy reports with no roles anywhere stay open to signed-in users", () => {
-    assert.equal(userCanRunQuery({ roles: ["TEACHER"] }, { roles: [], category: { roles: [] } }), true);
-    assert.equal(userCanRunQuery({ roles: ["TEACHER"] }, { roles: [], category: null }), true);
+    assert.equal(userCanRunQuery({ roles: ["TEACHER"] }, { query, roles: [], category: { roles: [] } }), true);
+    assert.equal(userCanRunQuery({ roles: ["TEACHER"] }, { query, roles: [], category: null }), true);
+    // ...but not when the report is not limited by school
+    assert.equal(userCanRunQuery({ roles: ["TEACHER"] }, { roles: [], category: null }), false);
   });
   await t.test("no user or no query is denied", () => {
     assert.equal(userCanRunQuery(null, hrQuery), false);

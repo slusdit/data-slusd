@@ -34,6 +34,8 @@ export type RoleRow = {
   description: string | null;
   /** nav page key users with this primary role open first; null = home */
   startPage: string | null;
+  /** "inherit", "school" or "classroom" (lib/dataScope.ts) */
+  dataScope: string;
   isSystem: boolean;
   userCount: number;
   primaryUserCount: number;

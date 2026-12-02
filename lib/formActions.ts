@@ -7,6 +7,7 @@ import { requireAdmin, requireQueryEditor } from "@/lib/authGuard"
 import { invalidateReportCatalogue } from "@/lib/reportCatalogue"
 import { queryCache } from "@/lib/queryCache"
 import { validateQueryWhitelist } from "@/lib/sql-guard"
+import { formatCaseloadIds } from "@/lib/dataScope"
 
 // Returns { error } instead of throwing: a production build replaces a thrown
 // server-action message with React's opaque "Minified React error #441".
@@ -121,6 +122,8 @@ async function updateUserImpl(data: any, field: string) {
             addedSchools: data.addedSchools,
             blockedRoles: data.blockedRoles,
             addedRoles: data.addedRoles,
+            // Caseload: only when the form sent it; stored as checked permanent IDs
+            ...(data.caseloadStudents !== undefined ? { caseloadStudents: formatCaseloadIds(data.caseloadStudents) } : {}),
             // Update schools relationship through UserSchool
             UserSchool: {
               deleteMany: {},
@@ -293,7 +296,7 @@ export async function deleteQueryCategory(...args: Parameters<typeof deleteQuery
 
 const auditedUserFields = {
   id: true, name: true, email: true, admin: true, queryEdit: true, primaryRole: true,
-  blockedSchools: true, addedSchools: true, blockedRoles: true, addedRoles: true,
+  blockedSchools: true, addedSchools: true, blockedRoles: true, addedRoles: true, caseloadStudents: true,
   UserRole: { select: { role: { select: { role: true } } } },
   UserSchool: { select: { schoolSc: true } },
 } as const

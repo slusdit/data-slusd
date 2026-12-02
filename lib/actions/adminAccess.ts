@@ -27,6 +27,51 @@ async function editor() {
   }
 }
 
+/**
+ * Mark reports as district-wide on purpose (the same rows for everyone who may open
+ * them), or take the mark away. Without it a report whose SQL has no school or student
+ * placeholder runs for admins only.
+ */
+export async function setReportsDistrictWide(
+  ids: string[],
+  districtWide: boolean
+): Promise<{ ok: true; updated: number } | Failure> {
+  const actor = await editor();
+  if (!actor) return { ok: false, error: "Query editor access required." };
+  const targetIds = cleanIds(ids);
+  if (targetIds.length === 0) return { ok: true, updated: 0 };
+  const value = districtWide === true;
+  try {
+    const before = await prisma.query.findMany({
+      where: { id: { in: targetIds } },
+      select: { id: true, name: true, districtWide: true },
+    });
+    const changing = before.filter((query) => query.districtWide !== value);
+    if (changing.length === 0) return { ok: true, updated: 0 };
+    const result = await prisma.query.updateMany({
+      where: { id: { in: changing.map((query) => query.id) } },
+      data: { districtWide: value },
+    });
+    invalidateReportCatalogue();
+    await Promise.all(
+      changing.map((query) =>
+        recordAudit({
+          actor,
+          action: value ? "query.markDistrictWide" : "query.unmarkDistrictWide",
+          entity: "Query",
+          entityId: query.id,
+          before: { name: query.name, districtWide: query.districtWide },
+          after: { districtWide: value },
+        })
+      )
+    );
+    return { ok: true, updated: result.count };
+  } catch (error) {
+    console.error("Changing the district-wide mark failed:", error);
+    return { ok: false, error: "The reports could not be changed. Try again." };
+  }
+}
+
 /** Move reports into a category, or out of every category when `categoryId` is null. */
 export async function setReportsCategory(
   ids: string[],

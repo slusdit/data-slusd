@@ -32,6 +32,9 @@ model User {
   addedSchools    String?       @db.Text // Comma-separated school codes to add (supplements Aeries)
   blockedRoles    String?       @db.Text // Comma-separated roles to block
   addedRoles      String?       @db.Text // Comma-separated roles to add
+  // Permanent IDs of the students on this person's caseload (special ed case managers), comma-separated.
+  // Counted as "their students" alongside their class rosters (lib/studentScope.ts)
+  caseloadStudents String?      @db.Text
   favorites     Query[]         @relation("id")
   Account       Account?
   Authenticator Authenticator[]
@@ -123,6 +126,8 @@ model Role {
   primaryUsers  User[]          @relation("UserPrimaryRole")
   // Nav page key (lib/navPages) that users with this primary role open first; null = home
   startPage     String?         @db.VarChar(40)
+  // How much student data the role gives: "inherit" (says nothing), "school" or "classroom" (lib/dataScope.ts)
+  dataScope     String          @default("inherit") @db.VarChar(20)
 }
 
 model SchoolInfo {
@@ -188,6 +193,9 @@ model Query {
   createdBy      String
   description    String         @db.Text
   publicQuery    Boolean        @default(false)
+  // Marked on purpose as the same for everyone who may open it. Without this, a report whose SQL has
+  // no school or student placeholder runs for admins only (lib/dataScope.ts reportScopeAllows)
+  districtWide   Boolean        @default(false)
   categoryId     String?
   hiddenCols     String         @default("")
   // Phase 3: comma-separated totals footer spec, e.g. "# UPP, Total, UPP %:ratio(# UPP,Total)" (see lib/reportTotals.ts)

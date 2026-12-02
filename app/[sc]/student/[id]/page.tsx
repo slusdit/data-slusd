@@ -1,6 +1,7 @@
 import BackButton from "@/app/components/BackButton";
 import { auth, SessionUser } from "@/auth";
 import { formatIsoDate, userCanViewStudentAt } from "@/lib/studentSummary";
+import { studentScopeFor } from "@/lib/studentScope";
 import { fetchStudentSummary } from "@/lib/studentSummaryQuery";
 import { redirect } from "next/navigation";
 
@@ -40,7 +41,8 @@ export default async function StudentDemoPage(
   }
 
   // Named columns and bound parameters (lib/studentSummaryQuery); null when there is no such active student
-  const student = await fetchStudentSummary(sc, id);
+  // A classroom-level user only finds their own students (rosters and caseload)
+  const student = await fetchStudentSummary(sc, id, studentScopeFor(user));
 
   return (
     <div className="container mx-auto p-6">
