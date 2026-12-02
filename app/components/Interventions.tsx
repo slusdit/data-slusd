@@ -16,26 +16,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { StudentLink } from "@/app/components/StudentPanel";
+import type { InterventionRow } from "@/lib/interventions";
 
-interface Student {
-  firstName: string;
-  lastName: string;
-  id: number;
-  quarter: string;
-  progressReportFs: number;
-  finalGradeFs: number;
-  elaStarBand: string;
-  mathStarBand: string;
-  referrals: number;
-  suspensionDays: number;
-  academicInterventionLevel: number;
-  behavioralInterventionLevel: number;
-  attendanceInterventionLevel: number;
-  isSped: boolean;
-  isEL: boolean;
-  costReferralSubmitted: boolean;
-  sc: number;
-}
+// One row per student per term (lib/interventions.ts)
+type Student = InterventionRow;
 
 interface InterventionsProps {
   data: Student[];
@@ -135,6 +119,13 @@ const Interventions: React.FC<InterventionsProps> = ({
         field: "lastName",
         filter: "agTextColumnFilter",
         flex: 1.2,
+      },
+      {
+        headerName: "Grade",
+        field: "grade",
+        filter: "agTextColumnFilter",
+        width: 100,
+        flex: 0.8,
       },
       {
         headerName: "Term",
