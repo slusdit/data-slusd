@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { userCanRunQuery } from "./authorization";
 import { navPagesFor, searchNavPages } from "./navPages";
-import { reportHref, searchReports } from "./reportSearch";
+import { categoryHref, countReportsByCategory, reportHref, searchReports } from "./reportSearch";
 
 const cat = (label: string) => ({ label, value: label.toLowerCase() });
 const REPORTS = [
@@ -113,5 +113,31 @@ describe("navPagesFor", () => {
     assert.deepEqual(searchNavPages(pages, "marks").map((p) => p.key), ["gradedistribution"]);
     assert.deepEqual(searchNavPages(pages, "upload").map((p) => p.key), ["iep-upload", "rfep-upload"]);
     assert.equal(searchNavPages(pages, "").length, pages.length);
+  });
+});
+
+describe("countReportsByCategory", () => {
+  const cat = (value: string) => ({ label: value.toUpperCase(), value });
+  const report = (id: string, category: string | null) => ({ id, name: id, category: category ? cat(category) : null });
+
+  it("counts in the given order and leaves out empty categories", () => {
+    const counts = countReportsByCategory(
+      [report("1", "sped"), report("2", "attendance"), report("3", "sped")],
+      [cat("attendance"), cat("grades"), cat("sped")]
+    );
+    assert.deepEqual(counts, [
+      { label: "ATTENDANCE", value: "attendance", count: 1 },
+      { label: "SPED", value: "sped", count: 2 },
+    ]);
+  });
+
+  it("puts uncategorized and unlisted categories at the end", () => {
+    const counts = countReportsByCategory([report("1", null), report("2", "el"), report("3", "sped")], [cat("sped")]);
+    assert.deepEqual(counts.map((c) => [c.value, c.label, c.count]), [
+      ["sped", "SPED", 1],
+      ["uncategorized", "Uncategorized", 1],
+      ["el", "EL", 1],
+    ]);
+    assert.equal(categoryHref("a b"), "/query/a%20b");
   });
 });

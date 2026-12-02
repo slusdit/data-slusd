@@ -71,3 +71,41 @@ export function searchReports<T extends SearchableReport>(reports: readonly T[],
 export function reportHref(report: SearchableReport): string {
   return `/query/${encodeURIComponent(report.category?.value ?? "uncategorized")}/${report.id}`;
 }
+
+// ---------------------------------------------------------------------------
+// Categories
+// ---------------------------------------------------------------------------
+
+export type ReportCategory = { label: string; value: string };
+export const UNCATEGORIZED = "uncategorized";
+
+/** Link to the page listing one category's reports. */
+export function categoryHref(value: string): string {
+  return `/query/${encodeURIComponent(value)}`;
+}
+
+/**
+ * Categories with how many of the given reports each holds, in the order given.
+ * A category with no reports for this user is left out; reports without a category,
+ * or in one not in the list, are counted under their own entry at the end.
+ */
+export function countReportsByCategory(
+  reports: readonly SearchableReport[],
+  categories: readonly ReportCategory[]
+): (ReportCategory & { count: number })[] {
+  const counts = new Map<string, { label: string; count: number }>();
+  for (const report of reports) {
+    const value = report.category?.value ?? UNCATEGORIZED;
+    const entry = counts.get(value) ?? { label: report.category?.label ?? "Uncategorized", count: 0 };
+    entry.count += 1;
+    counts.set(value, entry);
+  }
+  const listed = categories
+    .filter((category) => counts.has(category.value))
+    .map((category) => ({ label: category.label, value: category.value, count: counts.get(category.value)!.count }));
+  const known = new Set(listed.map((category) => category.value));
+  const rest = [...counts.entries()]
+    .filter(([value]) => !known.has(value))
+    .map(([value, entry]) => ({ label: entry.label, value, count: entry.count }));
+  return [...listed, ...rest];
+}

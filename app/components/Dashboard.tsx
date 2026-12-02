@@ -33,6 +33,8 @@ import { useTheme } from "next-themes";
 import { runSavedQuery } from "@/lib/actions/runSavedQuery";
 import { buildChartOptions } from "@/lib/chartOptions";
 import { DataChart } from "./DataChart";
+import HomeFinder from "./HomeFinder";
+import { reportHref } from "@/lib/reportSearch";
 
 interface FavoriteData {
   query: any;
@@ -47,6 +49,12 @@ interface FavoriteData {
 interface DashboardProps {
   user: SessionUser;
   activeSchool?: number;
+  /** the user’s role-filtered report catalogue, categories and pages (see HomeFinder) */
+  reports?: any[];
+  categories?: { label: string; value: string }[];
+  pages?: any[];
+  schoolName?: string | null;
+  yearLabel?: string | null;
   quickStats?: {
     totalStudents?: number;
     totalStaff?: number;
@@ -54,7 +62,16 @@ interface DashboardProps {
   };
 }
 
-export default function Dashboard({ user, activeSchool, quickStats }: DashboardProps) {
+export default function Dashboard({
+  user,
+  activeSchool,
+  quickStats,
+  reports = [],
+  categories = [],
+  pages = [],
+  schoolName,
+  yearLabel,
+}: DashboardProps) {
   const { resolvedTheme } = useTheme();
   const [favoritesData, setFavoritesData] = useState<Record<string, FavoriteData>>({});
   const [isLoading, setIsLoading] = useState(true);
@@ -192,9 +209,9 @@ export default function Dashboard({ user, activeSchool, quickStats }: DashboardP
           <h1 className="text-2xl font-bold tracking-tight">
             {greeting()}, {user?.name?.split(" ")[0] || "there"}!
           </h1>
-          <p className="text-muted-foreground">
-            Here&apos;s what&apos;s happening with your data today.
-          </p>
+          {(schoolName || yearLabel) && (
+            <p className="text-muted-foreground">{[schoolName, yearLabel].filter(Boolean).join(" · ")}</p>
+          )}
         </div>
         {user?.admin && (
           <div className="flex gap-2">
@@ -207,6 +224,8 @@ export default function Dashboard({ user, activeSchool, quickStats }: DashboardP
           </div>
         )}
       </div>
+
+      <HomeFinder reports={reports} categories={categories} pages={pages} />
 
       {/* Quick Stats Row */}
       {quickStats && (
@@ -255,7 +274,7 @@ export default function Dashboard({ user, activeSchool, quickStats }: DashboardP
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Star className="h-5 w-5 text-yellow-500" />
-            <h2 className="text-lg font-semibold">Your Favorite Reports</h2>
+            <h2 className="text-lg font-semibold">Favorites</h2>
             <Badge variant="secondary">{user?.favorites?.length || 0}</Badge>
           </div>
         </div>
@@ -274,7 +293,7 @@ export default function Dashboard({ user, activeSchool, quickStats }: DashboardP
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {chartFavorites.map((query) => {
               const data = favoritesData[query.id];
-              const queryUrl = query.widgetLinkOverride || `/query/${query.category?.value || query.category?.label?.toLowerCase() || "general"}/${query.id}`;
+              const queryUrl = query.widgetLinkOverride || reportHref(query);
               return (
                 <Card key={query.id} className="overflow-hidden hover:shadow-lg transition-shadow">
                   <CardHeader className="pb-2">
@@ -352,7 +371,7 @@ export default function Dashboard({ user, activeSchool, quickStats }: DashboardP
                 </CardHeader>
                 <CardContent className="pt-0">
                   <Button asChild variant="ghost" className="w-full justify-between">
-                    <Link href={`/query/${query.category?.label?.toLowerCase() || "general"}/${query.id}`}>
+                    <Link href={reportHref(query)}>
                       View Report
                       <ArrowRight className="h-4 w-4" />
                     </Link>
