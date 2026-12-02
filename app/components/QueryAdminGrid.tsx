@@ -1,6 +1,6 @@
 "use client";
 // Registers AG Grid Enterprise modules + licence for this grid (finding P1)
-import "@/app/components/providers/AGGridProvider";
+import "@/app/components/providers/agGridSetup";
 
 import { useRef, useState, useMemo, useCallback } from "react";
 import { AgGridReact } from "ag-grid-react";
