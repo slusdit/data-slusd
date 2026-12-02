@@ -25,7 +25,7 @@ const UnauthorizedButton = ({
     <div className="flex">
       {home &&
         <div className="flex-col text-center m-auto mt-10 rounded-lg place-content-center">
-          <Image src="/logos/slusd-logo.png" alt="logo" width={300} height={300} className="" />
+          <Image src="/logos/slusd-logo.png" alt="logo" width={300} height={300} className="" loading="eager" />
           <div className="text-xl font-weight-800 my-5">
             Welcome to SLUSD Data! <br />
             Please sign in.
