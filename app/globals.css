@@ -239,3 +239,12 @@
     cursor: pointer;
   }
 }
+
+/* Report chart zoom buttons (lib/chartOptions enables zoom): AG Charts centres them over
+   the plot, on top of the bars, and has no option to move them. Pin them to the top-right
+   corner instead. !important is needed because the chart sets `top` inline. */
+.report-chart .ag-charts-zoom-buttons {
+  top: 6px !important;
+  justify-content: flex-end;
+  padding-right: 12px;
+}
