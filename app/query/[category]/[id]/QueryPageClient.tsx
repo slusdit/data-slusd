@@ -326,9 +326,9 @@ export default function QueryPageClient({
     );
   }, [gridApi, query.name, selectedRows.length]);
 
-  const resetColumns = useCallback(() => {
-    gridRef.current?.resetColumns();
-    toast.success("Columns reset");
+  const resetLayout = useCallback(() => {
+    gridRef.current?.resetLayout();
+    toast.success("Layout reset");
   }, []);
 
   // Print function
@@ -685,9 +685,9 @@ export default function QueryPageClient({
                       Export Excel {selectedRows.length > 0 && `(${selectedRows.length})`}
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={resetColumns}>
+                    <DropdownMenuItem onClick={resetLayout}>
                       <RotateCcw className="h-4 w-4 mr-2" />
-                      Reset columns
+                      Reset layout
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={handlePrint}>
