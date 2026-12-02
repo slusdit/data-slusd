@@ -7,6 +7,8 @@ import { useTheme } from "next-themes";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AgCharts } from "ag-charts-react";
+import type { AgChartInstance } from "ag-charts-community";
+import ExportChartButton from "@/app/components/ExportChartButton";
 import type { GridApi } from "ag-grid-community";
 import { toast } from "sonner";
 import ReportDataGrid, {
@@ -370,6 +372,8 @@ export default function QueryPageClient({
   }, [router]);
 
   const gridRef = useRef<ReportDataGridHandle>(null);
+  // Only one of the Both / Chart tabs is mounted at a time, so one ref covers both.
+  const chartRef = useRef<AgChartInstance>(null);
   const handleGridReady = useCallback((api: GridApi) => setGridApi(api), []);
 
   // Handle query selection change
@@ -473,7 +477,7 @@ export default function QueryPageClient({
   const renderChart = (height: number = 400) => (
     // report-chart: moves the zoom buttons to the top-right corner (app/globals.css)
     <div className="report-chart w-full" style={{ height }}>
-      {chartOptions && <AgCharts options={{ ...(chartOptions as any), height }} />}
+      {chartOptions && <AgCharts ref={chartRef} options={{ ...(chartOptions as any), height }} />}
     </div>
   );
 
@@ -753,6 +757,17 @@ export default function QueryPageClient({
                     ))}
                   </SelectContent>
                 </Select>
+              )}
+
+              {/* Chart image for reports and slide decks */}
+              {(activeTab === "chart" || activeTab === "both") && (
+                <ExportChartButton
+                  chartRef={chartRef}
+                  filename={query.name}
+                  label="Chart image"
+                  variant="outline"
+                  disabled={!chartOptions}
+                />
               )}
 
               {/* Filter indicator */}
