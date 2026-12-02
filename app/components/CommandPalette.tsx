@@ -7,7 +7,7 @@
 // Nothing else is searched, so nothing the user cannot open can appear here.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FileSpreadsheet, LayoutGrid, Search, Star } from "lucide-react";
+import { FileSpreadsheet, FolderClosed, LayoutGrid, Search, Star } from "lucide-react";
 import {
   CommandDialog,
   CommandEmpty,
@@ -18,19 +18,30 @@ import {
 } from "@/components/ui/command";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { searchNavPages, type NavPage } from "@/lib/navPages";
-import { reportHref, searchReports, type SearchableReport } from "@/lib/reportSearch";
+import {
+  categoryHref,
+  countReportsByCategory,
+  reportHref,
+  searchReports,
+  type ReportCategory,
+  type SearchableReport,
+} from "@/lib/reportSearch";
 
 type Props = {
   reports: SearchableReport[];
   pages: NavPage[];
   /** ids of the user's favourite reports, offered before anything is typed */
   favoriteIds?: string[];
+  /** the catalogue's categories, in menu order; listed for browsing before anything is typed */
+  categories?: ReportCategory[];
 };
 
 /** How many reports to list for one search. */
 const MAX_RESULTS = 12;
 
-export default function CommandPalette({ reports, pages, favoriteIds = [] }: Props) {
+const NO_CATEGORIES: ReportCategory[] = [];
+
+export default function CommandPalette({ reports, pages, favoriteIds = [], categories = NO_CATEGORIES }: Props) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -67,6 +78,7 @@ export default function CommandPalette({ reports, pages, favoriteIds = [] }: Pro
   const reportHits = useMemo(() => searchReports(reports, query, MAX_RESULTS), [reports, query]);
   const pageHits = useMemo(() => searchNavPages(pages, query), [pages, query]);
   const shownReports = typed ? reportHits : favorites;
+  const categoryList = useMemo(() => countReportsByCategory(reports, categories), [reports, categories]);
 
   return (
     <>
@@ -74,11 +86,12 @@ export default function CommandPalette({ reports, pages, favoriteIds = [] }: Pro
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Search reports and pages"
-        className="flex h-9 items-center gap-2 rounded-md border border-title-foreground/30 bg-title-foreground/10 px-3 text-sm font-normal text-title-foreground/90 transition-colors hover:bg-title-foreground/20 md:w-56 lg:w-72"
+        // mainTitle-foreground is the header's light ink in every theme (title-foreground is dark in light mode)
+        className="flex h-9 items-center gap-2 rounded-md border border-mainTitle-foreground/40 bg-mainTitle-foreground/15 px-3 text-sm font-normal text-mainTitle-foreground transition-colors hover:bg-mainTitle-foreground/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mainTitle-foreground md:w-56 lg:w-72"
       >
         <Search className="h-4 w-4 shrink-0" />
         <span className="hidden flex-1 text-left md:inline">Search reports...</span>
-        <kbd className="hidden rounded border border-title-foreground/30 px-1.5 text-xs lg:inline">Ctrl K</kbd>
+        <kbd className="hidden rounded border border-mainTitle-foreground/40 px-1.5 text-xs lg:inline">Ctrl K</kbd>
       </button>
 
       <CommandDialog open={open} onOpenChange={onOpenChange} shouldFilter={false}>
@@ -108,6 +121,23 @@ export default function CommandPalette({ reports, pages, favoriteIds = [] }: Pro
                   {report.category && (
                     <span className="ml-2 shrink-0 text-xs text-muted-foreground">{report.category.label}</span>
                   )}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
+          {!typed && categoryList.length > 0 && (
+            <CommandGroup heading="Browse by category">
+              {categoryList.map((category) => (
+                <CommandItem
+                  key={category.value}
+                  value={`category-${category.value}`}
+                  onSelect={() => go(categoryHref(category.value))}
+                >
+                  <FolderClosed className="mr-2 h-4 w-4 shrink-0 text-muted-foreground" />
+                  <span className="min-w-0 flex-1 truncate">{category.label}</span>
+                  <span className="ml-2 shrink-0 text-xs text-muted-foreground">
+                    {category.count} {category.count === 1 ? "report" : "reports"}
+                  </span>
                 </CommandItem>
               ))}
             </CommandGroup>

@@ -9,7 +9,6 @@ import { QueryWithCategory } from "./QueryBar";
 import prisma from "@/lib/db";
 import { getReportCatalogueFor } from "@/lib/reportCatalogue";
 import ActiveSchool, { SelectableSchool } from "./ActiveSchool";
-import ReportsDropdown from "./ReportsDropdown";
 import YearSelector from "./YearSelector";
 import CommandPalette from "./CommandPalette";
 import { navPagesFor } from "@/lib/navPages";
@@ -92,18 +91,19 @@ export default async function MainHeader({
             </Link>
           </Button>
 
-          {/* Reports dropdown - desktop only */}
+          {/* Report search: the one way to reach a report from the header (search, favourites, categories) */}
           {session?.user && (
-            <div className="hidden md:block ml-2">
-              <ReportsDropdown
-                categories={categories}
-                queries={queries}
-                user={{
-                  favorites: (session.user as unknown as SessionUser).favorites || [],
-                  roles: (session.user as unknown as SessionUser).roles || [],
-                  email: session.user.email || "",
-                  queryEdit: (session.user as unknown as SessionUser).queryEdit,
-                }}
+            <div className="ml-2">
+              <CommandPalette
+                reports={queries.map((q) => ({
+                  id: q.id,
+                  name: q.name,
+                  description: q.description,
+                  category: q.category ? { label: q.category.label, value: q.category.value } : null,
+                }))}
+                categories={categories.map((c) => ({ label: c.label, value: c.value }))}
+                pages={navPagesFor(session.user as unknown as SessionUser)}
+                favoriteIds={((session.user as unknown as SessionUser).favorites || []).map((f) => f.id)}
               />
             </div>
           )}
@@ -118,20 +118,8 @@ export default async function MainHeader({
           />
         )}
 
-        {/* Right section: search, year selector and user menu */}
+        {/* Right section: year selector and user menu */}
         <div className="flex items-center gap-2 pr-2">
-          {session?.user && (
-            <CommandPalette
-              reports={queries.map((q) => ({
-                id: q.id,
-                name: q.name,
-                description: q.description,
-                category: q.category ? { label: q.category.label, value: q.category.value } : null,
-              }))}
-              pages={navPagesFor(session.user as unknown as SessionUser)}
-              favoriteIds={((session.user as unknown as SessionUser).favorites || []).map((f) => f.id)}
-            />
-          )}
           {session?.user && (
             <YearSelector
               activeDbYear={(session.user as unknown as SessionUser).activeDbYear ?? 26}
