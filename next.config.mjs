@@ -48,6 +48,8 @@ const nextConfig = {
     experimental: {
         // Tree-shake the icon barrels (finding P11)
         optimizePackageImports: ['lucide-react', '@radix-ui/react-icons'],
+        // Let the Next.js upgrade agent apply security releases
+        agentUpgrade: 'security',
     },
     async headers() {
         return [{ source: '/(.*)', headers: securityHeaders }];
