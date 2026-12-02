@@ -618,6 +618,10 @@ export default function UserAdminGrid({
     ? primaryRoleOptions.filter(role => siteAdminAllowedRoles.includes(role))
     : primaryRoleOptions;
 
+  // "Extra schools" stores school codes (User.addedSchools), so its items are keyed by code
+  const extraSchoolItems = availableSchools.map((school) => ({ id: String(school.sc), label: `${school.name} (${school.sc})` }));
+  const extraSchoolValues = formData.addedSchools.split(",").map((code) => code.trim()).filter(Boolean);
+
   const schoolItems = schoolsList.map(school => ({
     id: school.name,
     label: school.name,
@@ -814,7 +818,30 @@ export default function UserAdminGrid({
                 placeholder="Select schools..."
                 width="w-full"
               />
+              <p className="text-xs text-muted-foreground">
+                The schools the person&apos;s Aeries account lists, refreshed each time they sign in. For someone with an
+                Aeries account, a change made here lasts only until their next sign-in; use Extra schools for anything
+                that should stay.
+              </p>
             </div>
+
+            {/* Extra schools: granted by hand, kept across sign-ins (super admins only) */}
+            {!isSiteAdmin && (
+              <div className="space-y-2">
+                <Label>Extra schools</Label>
+                <MultiDropdownSelector
+                  items={extraSchoolItems}
+                  values={extraSchoolValues}
+                  onChange={(values) => setFormData({ ...formData, addedSchools: values.join(", ") })}
+                  placeholder="None"
+                  width="w-full"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Schools this person can open in addition to the list above. Use it for someone who needs a school
+                  Aeries does not give them, or who has no Aeries account. Sign-in never changes it.
+                </p>
+              </div>
+            )}
 
             {/* Caseload: extra students who count as this person's own (special ed case managers) */}
             {!isSiteAdmin && (
@@ -849,21 +876,7 @@ export default function UserAdminGrid({
                   These overrides take precedence over Aeries permissions. Use comma-separated values.
                 </p>
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="addedSchools" className="text-green-600 dark:text-green-400">
-                      Add Schools (codes)
-                    </Label>
-                    <Input
-                      id="addedSchools"
-                      value={formData.addedSchools}
-                      onChange={(e) => setFormData({ ...formData, addedSchools: e.target.value })}
-                      placeholder="e.g., 101, 102, 301"
-                      className="text-sm"
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      Grant access to additional schools
-                    </p>
-                  </div>
+                  {/* added schools are picked above, under School Access */}
                   <div className="space-y-2">
                     <Label htmlFor="blockedSchools" className="text-red-600 dark:text-red-400">
                       Block Schools (codes)
