@@ -94,7 +94,7 @@ describe("navPagesFor", () => {
     assert.ok(keys({ roles: ["RFEPUPLOAD"] }).includes("rfep-upload"));
     assert.ok(keys({ roles: ["AIQUERY"] }).includes("ai-query"));
     assert.ok(keys({ roles: ["SITEADMIN"] }).includes("admin"));
-    assert.deepEqual(keys({ roles: ["PRINCIPAL"] }), ["home", "gradedistribution", "interventions", "admin", "profile"]);
+    assert.deepEqual(keys({ roles: ["PRINCIPAL"] }), ["home", "gradedistribution", "admin", "profile"]);
   });
 
   it("does not list admin or AI pages for other roles", () => {

@@ -9,6 +9,7 @@ import { AeriesSimpleTeacher, getAeriesStaff } from "./lib/aeries";
 import { calculateCurrentSchoolYear } from "./lib/schoolYear";
 import { resolveUserDataScope, type UserDataScope } from "./lib/dataScope";
 import { roleDataScopes } from "./lib/roleScopes";
+import { getSavedPageRoles } from "./lib/pageAccessStore";
 
 
 export interface SessionUser extends User {
@@ -16,6 +17,8 @@ export interface SessionUser extends User {
   roles?: string[];
   /** "school" or "classroom", from the user's roles (lib/dataScope.ts) */
   dataScope?: UserDataScope;
+  /** saved page gates: page key -> role names (lib/pageAccess.ts) */
+  pageRoles?: Record<string, string[]>;
   classes?: Class[];
   primaryRole: string;
   favorites: Query[];
@@ -304,6 +307,8 @@ const nextAuth = NextAuth({
         favorites: effectiveUser.favorites || [],
         roles,
         dataScope,
+        // page gates changed on the admin Page access tab; a page not listed uses its default
+        pageRoles: await getSavedPageRoles(),
         classes: effectiveUser.UserClass.map((userClass) => userClass.class) || [],
         // Emulation info
         isEmulating,

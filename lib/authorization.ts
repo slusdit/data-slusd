@@ -22,6 +22,8 @@ export type AuthzUser =
       schools?: readonly string[] | null;
       /** "school" (default) or "classroom": set on the session from the user's roles (lib/dataScope.ts) */
       dataScope?: string | null;
+      /** saved page gates: page key -> role names (lib/pageAccess.ts); absent = the defaults */
+      pageRoles?: Record<string, readonly string[]> | null;
     }
   | null
   | undefined;

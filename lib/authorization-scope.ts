@@ -7,6 +7,7 @@
  */
 import { AuthzUser, userIsAdmin } from "./authorization";
 import { reportScopeAllows, userIsClassroomScoped } from "./dataScope";
+import { userCanOpenPage } from "./pageAccess";
 
 /** AuthzUser plus the school picker value carried on the session. */
 export type ScopedUser =
@@ -106,20 +107,18 @@ export function userCanAccessAI(user: AuthzUser): boolean {
   if (userIsAdmin(user)) return true;
   // these builders limit by school only, which is wider than a classroom-level user may see
   if (userIsClassroomScoped(user)) return false;
-  return (user.roles ?? []).includes("AIQUERY");
+  // roles set on the admin Page access tab (default: AIQUERY)
+  return userCanOpenPage(user, "ai-query");
 }
 
 /** May upload IEP documents through the SPED tools. */
 export function userCanUploadIep(user: AuthzUser): boolean {
-  if (!user) return false;
-  if (userIsAdmin(user)) return true;
-  const roles = user.roles ?? [];
-  return roles.includes("SPED") || roles.includes("IEPUPLOAD");
+  // roles set on the admin Page access tab (default: SPED, IEPUPLOAD); admins always may
+  return userCanOpenPage(user, "iep-upload");
 }
 
 /** May upload student RFEP (reclassification) documents. */
 export function userCanUploadRfep(user: AuthzUser): boolean {
-  if (!user) return false;
-  if (userIsAdmin(user)) return true;
-  return (user.roles ?? []).includes("RFEPUPLOAD");
+  // roles set on the admin Page access tab (default: RFEPUPLOAD); admins always may
+  return userCanOpenPage(user, "rfep-upload");
 }

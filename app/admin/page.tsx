@@ -8,6 +8,8 @@ import { auth } from "@/auth";
 import prisma from "@/lib/db";
 import AdminTabs from "../components/AdminTabs";
 import { getDefaultDbYear, updateDefaultDbYear } from "@/lib/appSettings";
+import { resolvePageRoles } from "@/lib/pageAccess";
+import { getSavedPageRoles } from "@/lib/pageAccessStore";
 import { calculateCurrentSchoolYear } from "@/lib/schoolYear";
 import { ensureSystemRoles, listRoles } from "@/lib/roleRecords";
 
@@ -178,6 +180,9 @@ export default async function AdminPage() {
     userRole: user.UserRole.map((ur) => ur.role),
   }));
 
+  // The Page access tab (super admins): the roles in force for each gated page
+  const pageRoles = isSuperAdmin ? resolvePageRoles(await getSavedPageRoles()) : undefined;
+
   // Only viewers who can see the Users tab receive any user PII in the payload.
   // A query-editor-only admin never gets the user list serialized to the client.
   let users: typeof transformedUsers = [];
@@ -219,6 +224,7 @@ export default async function AdminPage() {
           userSchools,
         }}
         auditEntries={auditEntries as any}
+        pageRoles={pageRoles}
         settingsData={{
           currentDefaultYear,
           calculatedYear: calculateCurrentSchoolYear(),
