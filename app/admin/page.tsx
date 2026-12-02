@@ -89,6 +89,8 @@ export default async function AdminPage() {
           category: {
             select: {
               id: true,
+              // the Queries tab's Category column shows the label
+              label: true,
               value: true,
               roles: { select: { role: true } },
             },
