@@ -1,11 +1,11 @@
 import { auth } from "@/auth";
-import { ArrowLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import Link from "next/link";
 import prisma from "@/lib/db";
+import PageHeader from "@/app/components/PageHeader";
 
 import GradeDistribution from "../components/GradeDistribution";
 import { aggregateTeacherGradeSummaries, getHighestIndexTermFromDatabase } from "@/lib/syncGradeDistribution";
+
+const DESCRIPTION = "A to F grades by school, teacher, course and student group. Pick a term to begin.";
 
 export default async function GradeDistributionPage() {
     const session = await auth();
@@ -13,11 +13,8 @@ export default async function GradeDistributionPage() {
     if (!session) {
         return (
             <div className="container mx-auto p-4">
-                <h1 className="text-3xl font-bold">Grade Distribution</h1>
-                <p className="text-muted-foreground">
-                    Analyze A–F grade distributions by school, teacher, course, and student group.
-                </p>
-                <p className="text-red-500">You must be logged in to view this page.</p>
+                <PageHeader title="Grade Distribution" description={DESCRIPTION} />
+                <p className="text-destructive">You must be logged in to view this page.</p>
             </div>
         );
     }
@@ -67,17 +64,10 @@ export default async function GradeDistributionPage() {
 
     return (
         <div className="container mx-auto p-4">
-            <Button variant="link">
-                <Link href="/" className="hover:underline text-primary flex">
-                    <ArrowLeft className="h-4 w-4 mr-2 text-primary" />Home
-                </Link>
-            </Button>
-            
+            {/* the shared heading: Home breadcrumb, title and description */}
+            <PageHeader title="Grade Distribution" description={DESCRIPTION} />
+
             <div className="space-y-4">
-                <div>
-                    <h1 className="text-3xl font-bold">Grade Distribution by Course</h1>
-                    <p className="text-muted-foreground">Please select a Term and Course to view data</p>
-                </div>
                 <GradeDistribution
                     data={data ?? []}
                     defaultTerm={[sentTerm]}
