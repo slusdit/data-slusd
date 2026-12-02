@@ -5,7 +5,7 @@ import "@/app/components/providers/AGGridProvider";
 import { useRef, useState, useMemo, useCallback } from "react";
 import { AgGridReact } from "ag-grid-react";
 import { multiRowSelection, selectionColumnDef } from "@/lib/agGridSelection";
-import { themeQuartz } from "ag-grid-community";
+import { adminGridTheme } from "@/lib/agGridTheme";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { deleteFragments } from "@/lib/actions/adminBulk";
@@ -113,13 +113,7 @@ export default function FragmentAdminGrid({
   const [fragmentToDelete, setFragmentToDelete] = useState<Fragment | null>(null);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
 
-  const myTheme = themeQuartz.withParams({
-    backgroundColor: resolvedTheme === "dark" ? "#1f2937" : "#fff",
-    foregroundColor: resolvedTheme === "dark" ? "#fff" : "#000",
-    headerBackgroundColor: resolvedTheme === "dark" ? "#374151" : "#f3f4f6",
-    oddRowBackgroundColor: resolvedTheme === "dark" ? "#1f2937" : "#fff",
-    headerTextColor: resolvedTheme === "dark" ? "#fff" : "#000",
-  });
+  const myTheme = adminGridTheme(resolvedTheme);
 
   const columnDefs = useMemo(
     () => [

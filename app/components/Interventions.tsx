@@ -8,7 +8,7 @@ import { ColDef, GridReadyEvent, GridApi } from "ag-grid-community";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "next-themes";
-import { colorSchemeDarkBlue, themeQuartz } from "ag-grid-community";
+import { dataGridTheme } from "@/lib/agGridTheme";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -101,11 +101,7 @@ const Interventions: React.FC<InterventionsProps> = ({
   const { resolvedTheme } = useTheme();
   const [selectedRows, setSelectedRows] = useState<Student[]>([]);
 
-  const gridThemeClass = useMemo(() => {
-    return resolvedTheme === "dark"
-      ? themeQuartz.withPart(colorSchemeDarkBlue)
-      : themeQuartz;
-  }, [resolvedTheme]);
+  const gridThemeClass = dataGridTheme(resolvedTheme);
 
   useEffect(() => {
     if (data) {

@@ -5,7 +5,7 @@ import "@/app/components/providers/AGGridProvider";
 import { useRef, useState, useMemo, useCallback } from "react";
 import { AgGridReact } from "ag-grid-react";
 import { multiRowSelection, selectionColumnDef } from "@/lib/agGridSelection";
-import { themeQuartz } from "ag-grid-community";
+import { adminGridTheme } from "@/lib/agGridTheme";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { updateUser } from "@/lib/formActions";
@@ -112,13 +112,7 @@ export default function UserAdminGrid({
   const [selectedRows, setSelectedRows] = useState<User[]>([]);
   const [emulatingUserId, setEmulatingUserId] = useState<string | null>(null);
 
-  const myTheme = themeQuartz.withParams({
-    backgroundColor: resolvedTheme === "dark" ? "#1f2937" : "#fff",
-    foregroundColor: resolvedTheme === "dark" ? "#fff" : "#000",
-    headerBackgroundColor: resolvedTheme === "dark" ? "#374151" : "#f3f4f6",
-    oddRowBackgroundColor: resolvedTheme === "dark" ? "#1f2937" : "#fff",
-    headerTextColor: resolvedTheme === "dark" ? "#fff" : "#000",
-  });
+  const myTheme = adminGridTheme(resolvedTheme);
 
   // Role catalogue from the Role table (admin page). Falls back to the roles
   // seen on the users themselves if none was passed.

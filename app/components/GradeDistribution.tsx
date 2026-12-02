@@ -10,11 +10,7 @@ import { AgCharts } from "ag-charts-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
-import {
-  colorSchemeDarkBlue,
-  SideBarDef,
-  themeQuartz,
-} from "ag-grid-enterprise";
+import { dataGridTheme } from "@/lib/agGridTheme";
 import { GridApi } from "ag-grid-community"; // Import GridApi type
 import { generatePaginationOptions } from "@/lib/utils";
 import MultiDropdownSelector from "./MultiDropdownSelector";
@@ -202,11 +198,7 @@ const GradeDistribution = ({
     return generatePaginationOptions(data?.length || 0);
   }, [data?.length]);
 
-  const gridThemeClass = useMemo(() => {
-    return resolvedTheme === "dark"
-      ? themeQuartz.withPart(colorSchemeDarkBlue)
-      : themeQuartz;
-  }, [resolvedTheme]);
+  const gridThemeClass = dataGridTheme(resolvedTheme);
 
   const getTeacherNumberFromName = useCallback(
     (teacherName: string) => {

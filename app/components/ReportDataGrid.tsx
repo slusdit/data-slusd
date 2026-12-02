@@ -24,7 +24,7 @@ import { useTheme } from "next-themes";
 import { AgGridReact } from "ag-grid-react";
 import { multiRowSelection, selectionColumnDef } from "@/lib/agGridSelection";
 import type { ColDef, ColumnState, GridApi, GridReadyEvent } from "ag-grid-community";
-import { colorSchemeDarkBlue, themeQuartz } from "ag-grid-enterprise";
+import { dataGridTheme } from "@/lib/agGridTheme";
 import { inferNumericColumn } from "@/lib/reportTotals";
 
 // ---------- cell rendering ----------
@@ -231,10 +231,7 @@ const ReportDataGrid = forwardRef<ReportDataGridHandle, ReportDataGridProps>(fun
   const apiRef = useRef<GridApi | null>(null);
   const [api, setApi] = useState<GridApi | null>(null);
 
-  const gridTheme = useMemo(
-    () => (resolvedTheme === "dark" ? themeQuartz.withPart(colorSchemeDarkBlue) : themeQuartz),
-    [resolvedTheme]
-  );
+  const gridTheme = dataGridTheme(resolvedTheme);
 
   const columnDefs = useMemo(() => buildReportColumnDefs(rows, hiddenColumns), [rows, hiddenColumns]);
 
