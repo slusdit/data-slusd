@@ -1,4 +1,5 @@
 import { AIQueryClient } from '@/app/components/AIQueryClient';
+import PageHeader from "@/app/components/PageHeader";
 import { auth, SessionUser } from '@/auth';
 import { redirect } from 'next/navigation';
 import prisma from '@/lib/db';
@@ -48,11 +49,12 @@ export default async function AIQueryPage() {
 
   return (
     <div className="container mx-auto py-6 max-w-5xl">
+      <PageHeader
+        title="AI Query Builder"
+        description="Describe what data you need in plain English and let AI generate the SQL query for you."
+        className="mb-2"
+      />
       <div className="mb-6">
-        <h1 className="text-2xl font-bold">AI Query Builder</h1>
-        <p className="text-muted-foreground">
-          Describe what data you need in plain English and let AI generate the SQL query for you.
-        </p>
         {!isDistrictWide && schoolOptions.length === 1 && (
           <p className="text-sm text-amber-600 dark:text-amber-400 mt-2">
             Data is scoped to {schoolOptions[0]?.label}. Select &quot;District&quot; in the school picker to query all your schools.

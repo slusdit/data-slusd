@@ -3,6 +3,7 @@
 import React from 'react';
 import { TriangleAlert } from 'lucide-react';
 import Interventions from '@/app/components/Interventions';
+import PageHeader from "@/app/components/PageHeader";
 
 // Sample data structure matching the specified headers
 const sampleData = [
@@ -239,7 +240,7 @@ const sampleData = [
 const InterventionsPage = () => {
   return (
     <div className="w-full px-2 py-4">
-      <h1 className="text-3xl font-bold mb-4">Student Interventions Dashboard</h1>
+      <PageHeader title="Student Interventions" crumbLabel="Interventions" />
       <div
         role="status"
         className="mb-4 flex items-start gap-3 rounded-md border border-amber-400/60 bg-amber-50 p-4 text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-200"
