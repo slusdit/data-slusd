@@ -69,10 +69,12 @@ npx prisma studio       # Open Prisma Studio GUI
 - `app/components/ReportDataGrid.tsx` - The one report grid (saved reports, AI and custom query results via `AdHocResultsGrid`)
 - `lib/reportGridState.ts` - Per-report saved grid layout (AG Grid state; filters are deliberately not saved)
 - `lib/reportViews.ts` / `app/components/ReportViewsMenu.tsx` - Saved report views: a user's own named arrangements of a report (layout plus filters, tab and chart type), one optionally the default the report opens in; stored per user in `ReportView` through `lib/actions/reportViews.ts` (own rows only, report access re-checked, refused while emulating)
-- `lib/chartOptions.ts` - `buildChartOptions`, the only builder for standalone AG Charts options
+- `lib/chartOptions.ts` - `buildChartOptions`, the builder for standalone report and dashboard AG Charts options
 - `lib/chartTypes.ts` - The chart types a report can use (bar, line, area, pie, donut, heatmap, box plot); `Query.chartTypeKey` is a free string, not the Prisma `CHARTTYPE` enum
 - `lib/agGridTheme.ts` - Shared grid themes (`dataGridTheme`, `adminGridTheme`)
 - `lib/excelStyles.ts` - Excel export styles; the style ids double as cell class names
+- `lib/gradeDistribution.ts` - Grade distribution filter rules (which filters re-query the server, which filter in the browser) and row shaping; `lib/gradeDistributionChart.ts` builds its bar and heatmap charts
+- `app/components/gradeDistribution/` - The page's filter hook (`useGradeDistributionFilters`), filter panel and the expandable student list (`StudentGradesDetail`, master/detail)
 - `app/components/PageHeader.tsx`, `EmptyState.tsx`, `PageSkeleton.tsx` - The shared page heading (breadcrumb, title, actions), the "nothing to show" block, and the skeletons that `loading.tsx` files render; use these instead of building new ones per page
 - `app/components/ReportCardList.tsx` / `lib/reportCards.ts` - Report rows as cards on phone-width screens (`lib/useIsMobile.ts`); the report page offers a Cards/Table switch there, and exports need the Table view
 - `app/components/StudentPanel.tsx` - `StudentLink` (use for any link to a student) and the side panel it opens; data from the `getStudentSummary` server action, access rule `userCanViewStudentAt` in `lib/studentSummary.ts` (shared with the student page)
