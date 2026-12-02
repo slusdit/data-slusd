@@ -1,5 +1,5 @@
 import adminCheck, { AdminCheckResult } from "@/lib/adminCheck";
-import BackButton from "@/app/components/BackButton";
+import PageHeader from "@/app/components/PageHeader";
 import { QueryWithCategory } from "../components/QueryBar";
 import QueryAdminGrid from "../components/QueryAdminGrid";
 import UserAdminGrid from "../components/UserAdminGrid";
@@ -10,6 +10,8 @@ import AdminTabs from "../components/AdminTabs";
 import { getDefaultDbYear, updateDefaultDbYear } from "@/lib/appSettings";
 import { calculateCurrentSchoolYear } from "@/lib/schoolYear";
 import { ensureSystemRoles, listRoles } from "@/lib/roleRecords";
+
+export const metadata = { title: "Admin" };
 
 type UserRole = {
   id: string;
@@ -189,15 +191,14 @@ export default async function AdminPage() {
 
   return (
     <div className="container mx-auto py-6">
-      <div className="flex items-center gap-4 mb-6">
-        <BackButton />
-        <h1 className="text-3xl font-bold">Admin Dashboard</h1>
-        {isSiteAdmin && !isSuperAdmin && (
-          <span className="text-sm text-muted-foreground bg-muted px-2 py-1 rounded-sm">
-            Site Admin View
-          </span>
-        )}
-      </div>
+      <PageHeader
+        title="Admin"
+        badges={
+          isSiteAdmin && !isSuperAdmin ? (
+            <span className="text-sm text-muted-foreground bg-muted px-2 py-1 rounded-sm">Site Admin View</span>
+          ) : undefined
+        }
+      />
 
       <AdminTabs
         users={users}

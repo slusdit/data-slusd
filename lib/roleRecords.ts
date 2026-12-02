@@ -8,6 +8,7 @@ export const roleSelect = {
   role: true,
   label: true,
   description: true,
+  startPage: true,
   isSystem: true,
   _count: { select: { UserRole: true, QueryCategory: true, queries: true, primaryUsers: true } },
 } as const;
@@ -17,6 +18,7 @@ type RoleRecord = {
   role: string;
   label: string;
   description: string | null;
+  startPage: string | null;
   isSystem: boolean;
   _count: { UserRole: number; QueryCategory: number; queries: number; primaryUsers: number };
 };
@@ -27,6 +29,7 @@ export function toRoleRow(r: RoleRecord): RoleRow {
     role: r.role,
     label: r.label,
     description: r.description,
+    startPage: r.startPage,
     isSystem: r.isSystem,
     userCount: r._count.UserRole,
     primaryUserCount: r._count.primaryUsers,

@@ -248,3 +248,16 @@
   justify-content: flex-end;
   padding-right: 12px;
 }
+
+/* People who ask their system for less motion: no spinning, pulsing or sliding.
+   Spinners and skeletons stay visible, they just hold still. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

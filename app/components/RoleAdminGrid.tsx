@@ -26,6 +26,8 @@ import { Pencil, Trash2, Plus, Lock } from "lucide-react";
 import ConfirmDeleteDialog from "./ConfirmDeleteDialog";
 import { createRole, updateRole, deleteRole } from "@/lib/actions/roles";
 import { isValidRoleName, normalizeRoleName, type RoleRow } from "@/lib/roles";
+import { START_PAGE_OPTIONS } from "@/lib/navPages";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 type RoleAdminGridProps = {
   roles: RoleRow[];
@@ -35,9 +37,11 @@ type FormData = {
   role: string;
   label: string;
   description: string;
+  /** nav page key, or "" for home */
+  startPage: string;
 };
 
-const emptyForm: FormData = { role: "", label: "", description: "" };
+const emptyForm: FormData = { role: "", label: "", description: "", startPage: "" };
 
 function usageSummary(role: RoleRow): string {
   const parts: string[] = [];
@@ -75,7 +79,7 @@ export default function RoleAdminGrid({ roles: initialRoles }: RoleAdminGridProp
   };
 
   const openEdit = (role: RoleRow) => {
-    setForm({ role: role.role, label: role.label, description: role.description ?? "" });
+    setForm({ role: role.role, label: role.label, description: role.description ?? "", startPage: role.startPage ?? "" });
     setEditing(role);
   };
 
@@ -104,7 +108,12 @@ export default function RoleAdminGrid({ roles: initialRoles }: RoleAdminGridProp
     if (!editing) return;
     setPending(true);
     try {
-      const result = await updateRole({ id: editing.id, label: form.label, description: form.description });
+      const result = await updateRole({
+        id: editing.id,
+        label: form.label,
+        description: form.description,
+        startPage: form.startPage || null,
+      });
       if (!result.ok) {
         toast.error(result.error);
         return;
@@ -164,6 +173,30 @@ export default function RoleAdminGrid({ roles: initialRoles }: RoleAdminGridProp
         />
       </div>
     </>
+  );
+
+  // Edit only: a new role has nobody in it yet
+  const startPageField = (
+    <div className="space-y-2">
+      <Label htmlFor="role-start-page">Start page</Label>
+      <Select value={form.startPage || "home"} onValueChange={(value) => setForm({ ...form, startPage: value === "home" ? "" : value })}>
+        <SelectTrigger id="role-start-page">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="home">Home</SelectItem>
+          {START_PAGE_OPTIONS.map((page) => (
+            <SelectItem key={page.key} value={page.key}>
+              {page.title}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <p className="text-xs text-muted-foreground">
+        Opens first for people whose primary role is this one, unless they chose their own start page or cannot open
+        this page.
+      </p>
+    </div>
   );
 
   return (
@@ -305,10 +338,13 @@ export default function RoleAdminGrid({ roles: initialRoles }: RoleAdminGridProp
             <DialogTitle>Edit Role</DialogTitle>
             <DialogDescription>
               <span className="font-mono">{editing?.role}</span>
-              {editing?.isSystem && " is a system role: only its label and description can change."}
+              {editing?.isSystem && " is a system role: only its label, description and start page can change."}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">{labelAndDescriptionFields}</div>
+          <div className="space-y-4">
+            {labelAndDescriptionFields}
+            {startPageField}
+          </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditing(null)}>
               Cancel

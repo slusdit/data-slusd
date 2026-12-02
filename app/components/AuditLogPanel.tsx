@@ -6,6 +6,7 @@
  * (master/detail) to show the before and after snapshots.
  */
 import "@/app/components/providers/agGridSetup";
+import { ADMIN_GRID_HEIGHT, ADMIN_STATUS_BAR } from "@/app/components/adminGrid";
 import { useCallback, useRef, useState } from "react";
 import { useTheme } from "next-themes";
 import { AgGridReact, type CustomCellRendererProps } from "ag-grid-react";
@@ -144,6 +145,7 @@ export default function AuditLogPanel({ entries }: { entries: AuditEntry[] }) {
                 Export CSV
               </Button>
             </div>
+            <div className={`${ADMIN_GRID_HEIGHT} w-full`}>
             <AgGridReact<AuditEntry>
               ref={gridRef}
               theme={adminGridTheme(resolvedTheme)}
@@ -156,13 +158,11 @@ export default function AuditLogPanel({ entries }: { entries: AuditEntry[] }) {
               isRowMaster={hasSnapshot}
               detailCellRenderer={AuditDetail}
               detailRowHeight={DETAIL_ROW_HEIGHT}
-              domLayout="autoHeight"
-              pagination
-              paginationPageSize={25}
-              paginationPageSizeSelector={[25, 50, 100, 200]}
+              statusBar={ADMIN_STATUS_BAR}
               enableCellTextSelection
               animateRows
             />
+            </div>
           </div>
         )}
       </CardContent>

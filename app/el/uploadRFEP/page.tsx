@@ -3,7 +3,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Languages, Upload, AlertTriangle, Info, Construction } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import BackButton from "@/app/components/BackButton";
+import PageHeader from "@/app/components/PageHeader";
+
+export const metadata = { title: "RFEP Upload" };
 
 // Flip to false once the RFEP backend is working end to end.
 const UNDER_CONSTRUCTION = true;
@@ -11,7 +13,6 @@ const UNDER_CONSTRUCTION = true;
 const UploadRFEP = () => {
   return (
     <div className="container mx-auto px-4 py-6 max-w-5xl">
-      <BackButton />
       {UNDER_CONSTRUCTION && (
         <Alert className="mb-6 border-amber-400 bg-amber-50 text-amber-900 dark:border-amber-600 dark:bg-amber-950 dark:text-amber-200 [&>svg]:text-amber-600 dark:[&>svg]:text-amber-400">
           <Construction className="h-4 w-4" />
@@ -21,20 +22,14 @@ const UploadRFEP = () => {
           </AlertDescription>
         </Alert>
       )}
-      {/* Page Header */}
+      <PageHeader
+        title="RFEP Upload Center"
+        crumbLabel="RFEP Upload"
+        description="Upload and process student Reclassified Fluent English Proficient documents"
+        icon={<Languages className="w-6 h-6" />}
+        className="mb-3"
+      />
       <div className="mb-8">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="flex items-center justify-center w-12 h-12 rounded-lg bg-primary/10">
-            <Languages className="w-6 h-6 text-primary" />
-          </div>
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight">RFEP Upload Center</h1>
-            <p className="text-lg text-muted-foreground">
-              Upload and process student Reclassified Fluent English Proficient documents
-            </p>
-          </div>
-        </div>
-
         <div className="flex gap-2">
           <Badge variant="secondary" className="text-xs">
             English Learners

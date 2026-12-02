@@ -1,8 +1,10 @@
+import type { Metadata } from "next";
 import { auth, SessionUser } from "@/auth";
 import { runQueryWithMeta, formatQueryErrorForUser } from "@/lib/aeries";
 import { userCanRunQuery } from "@/lib/authorization";
 import { getReportCatalogueFor } from "@/lib/reportCatalogue";
 import { parseTotalColumns } from "@/lib/reportTotals";
+import { getReportViews } from "@/lib/reportViewsQuery";
 import prisma from "@/lib/db";
 import { notFound, redirect } from "next/navigation";
 import QueryPageClient from "./QueryPageClient";
@@ -10,6 +12,16 @@ import QueryPageClient from "./QueryPageClient";
 // Types
 interface PageProps {
   params: Promise<{ id: string; category: string }>;
+}
+
+// Browser tab title: the report's name, but only if this user may open the report
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { id } = await params;
+  const session = await auth();
+  if (!session?.user) return {};
+  const { queries } = await getReportCatalogueFor(session.user as SessionUser);
+  const report = queries.find((q) => q.id === id);
+  return report ? { title: report.name } : {};
 }
 
 // Main component - Server Component for data fetching
@@ -62,6 +74,12 @@ export default async function Page({ params }: PageProps) {
     redirect(`/query/${encodeURIComponent(canonicalCategory)}/${result.id}`);
   }
 
+  // The user's own saved views of this report start loading while the report runs
+  const viewsPromise = getReportViews(user.id, result.id).catch((error) => {
+    console.error("Loading saved report views failed:", error);
+    return [];
+  });
+
   // Execute query and get data
   let data: any[] = [];
   let truncated = false;
@@ -108,6 +126,7 @@ export default async function Page({ params }: PageProps) {
       truncated={truncated}
       totalSpecs={totalSpecs}
       urlCategory={urlCategory}
+      views={await viewsPromise}
       categories={catalogue.categories}
       allQueries={catalogue.queries}
     />

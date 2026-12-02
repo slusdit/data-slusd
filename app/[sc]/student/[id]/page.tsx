@@ -1,8 +1,10 @@
 import BackButton from "@/app/components/BackButton";
 import { auth, SessionUser } from "@/auth";
-import { runParameterizedQuery } from "@/lib/aeries";
+import { formatIsoDate, userCanViewStudentAt } from "@/lib/studentSummary";
+import { fetchStudentSummary } from "@/lib/studentSummaryQuery";
 import { redirect } from "next/navigation";
-import mssql from "mssql";
+
+export const metadata = { title: "Student" };
 
 export default async function StudentDemoPage(
   props: {
@@ -22,9 +24,8 @@ export default async function StudentDemoPage(
     redirect("/");
   }
 
-  // Enforce that the viewer may access this student's school.
-  const schools = user.schools ?? [];
-  if (!user.admin && !schools.includes(String(sc))) {
+  // Enforce that the viewer may access this student's school (same rule as the side panel).
+  if (!userCanViewStudentAt(user, sc)) {
     return (
       <div className="container mx-auto p-6">
         <div className="bg-card rounded-lg shadow-lg p-6 text-center">
@@ -38,14 +39,8 @@ export default async function StudentDemoPage(
     );
   }
 
-  // Parameterized query — never interpolate route params into SQL.
-  const query = `select * from stu where sc = @sc and id = @id and del = 0 and tg = ''`;
-  const data = await runParameterizedQuery(query, {
-    sc: { type: mssql.VarChar, value: sc },
-    id: { type: mssql.VarChar, value: id },
-  });
-
-  const student = data?.[0];
+  // Named columns and bound parameters (lib/studentSummaryQuery); null when there is no such active student
+  const student = await fetchStudentSummary(sc, id);
 
   return (
     <div className="container mx-auto p-6">
@@ -60,23 +55,23 @@ export default async function StudentDemoPage(
 
             <div className="bg-muted/10 p-4 rounded-md">
               <p className="text-sm text-muted-foreground">Name</p>
-              <p className="text-lg font-semibold">{student?.LN}, {student?.FN}</p>
+              <p className="text-lg font-semibold">{student ? `${student.lastName}, ${student.firstName}` : "Not found"}</p>
             </div>
             <div className="bg-muted/10 p-4 rounded-md">
               <p className="text-sm text-muted-foreground">Grade</p>
-              <p className="text-lg font-semibold">{student?.GR}</p>
+              <p className="text-lg font-semibold">{student?.grade}</p>
             </div>
             <div className="bg-muted/10 p-4 rounded-md">
               <p className="text-sm text-muted-foreground">Parent / Guardian</p>
-              <p className="text-lg font-semibold">{student?.PG}</p>
+              <p className="text-lg font-semibold">{student?.parent}</p>
             </div>
             <div className="bg-muted/10 p-4 rounded-md">
               <p className="text-sm text-muted-foreground">Birth Date</p>
-              <p className="text-lg font-semibold">{student?.BD?.toLocaleDateString('en-US')}</p>
+              <p className="text-lg font-semibold">{student ? formatIsoDate(student.birthDate) : ""}</p>
             </div>
             <div className="bg-muted/10 p-4 rounded-md">
               <p className="text-sm text-muted-foreground">Phone</p>
-              <p className="text-lg font-semibold">{student?.TL?.replace(/(\d{3})(\d{3})(\d{4})/, '($1) $2-$3')}</p>
+              <p className="text-lg font-semibold">{student?.phone}</p>
             </div>
           </div>
         </div>

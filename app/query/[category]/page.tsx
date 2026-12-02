@@ -1,20 +1,26 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth, SessionUser } from "@/auth";
 import { getReportCatalogueFor } from "@/lib/reportCatalogue";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { FileSpreadsheet } from "lucide-react";
+import PageHeader from "@/app/components/PageHeader";
+import CategoryReportList from "@/app/components/CategoryReportList";
+import EmptyState from "@/app/components/EmptyState";
+import { Button } from "@/components/ui/button";
+import { FolderOpen } from "lucide-react";
+import Link from "next/link";
+import type { Metadata } from "next";
 
 interface PageProps {
   params: Promise<{ category: string }>;
+}
+
+// Browser tab title: the category's label, if this user can see the category
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { category } = await params;
+  const session = await auth();
+  if (!session?.user) return {};
+  const { categories } = await getReportCatalogueFor(session.user as SessionUser);
+  const found = categories.find((c) => c.value === decodeURIComponent(category));
+  return found ? { title: found.label } : {};
 }
 
 /**
@@ -43,49 +49,20 @@ export default async function CategoryPage({ params }: PageProps) {
 
   return (
     <div className="container mx-auto px-4 py-6 space-y-4">
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink href="/">Home</BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage>{label}</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
-
-      <div>
-        <h1 className="text-2xl font-bold">{label}</h1>
-        <p className="text-muted-foreground text-sm">
-          {reports.length} report{reports.length === 1 ? "" : "s"}
-        </p>
-      </div>
+      <PageHeader title={label} description={`${reports.length} report${reports.length === 1 ? "" : "s"}`} />
 
       {reports.length === 0 ? (
-        <Card>
-          <CardContent className="py-10 text-center text-muted-foreground">
-            No reports in this category are available to you.
-          </CardContent>
-        </Card>
+        <EmptyState
+          icon={<FolderOpen />}
+          title="No reports here for you"
+          description="This category has no reports your account can open. If you expected to see one, ask a site administrator to check your roles."
+        >
+          <Button asChild variant="outline">
+            <Link href="/">Back to home</Link>
+          </Button>
+        </EmptyState>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {reports.map((report) => (
-            <Link key={report.id} href={`/query/${encodeURIComponent(value)}/${report.id}`} className="group">
-              <Card className="h-full transition-colors group-hover:border-primary">
-                <CardHeader>
-                  <CardTitle className="flex items-start gap-2 text-base">
-                    <FileSpreadsheet className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                    <span className="group-hover:text-primary">{report.name}</span>
-                  </CardTitle>
-                  {report.description && (
-                    <CardDescription className="line-clamp-3">{report.description}</CardDescription>
-                  )}
-                </CardHeader>
-              </Card>
-            </Link>
-          ))}
-        </div>
+        <CategoryReportList reports={reports} />
       )}
     </div>
   );

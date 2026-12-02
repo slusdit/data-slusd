@@ -1,8 +1,11 @@
 import { CustomQueryClient } from '@/app/components/CustomQueryClient';
+import PageHeader from "@/app/components/PageHeader";
 import { auth, SessionUser } from '@/auth';
 import { redirect } from 'next/navigation';
 import prisma from '@/lib/db';
 import { userCanAccessAI } from '@/lib/authorization';
+
+export const metadata = { title: "Custom Query" };
 
 // Define grade ranges for each school
 // TK = -1, K = 0, 1-12 = 1-12
@@ -68,11 +71,12 @@ export default async function CustomQueryPage() {
 
   return (
     <div className="container mx-auto py-6 max-w-6xl">
+      <PageHeader
+        title="Custom Query Builder"
+        description="Build queries by selecting filters. No AI required - fast and predictable results."
+        className="mb-2"
+      />
       <div className="mb-6">
-        <h1 className="text-2xl font-bold">Custom Query Builder</h1>
-        <p className="text-muted-foreground">
-          Build queries by selecting filters. No AI required - fast and predictable results.
-        </p>
         {!isDistrictWide && schoolOptions.length === 1 && (
           <p className="text-sm text-amber-600 dark:text-amber-400 mt-2">
             Data is scoped to {schoolOptions[0]?.name}. Select &quot;District&quot; in the school picker to query all your schools.
