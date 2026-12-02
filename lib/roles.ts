@@ -32,6 +32,8 @@ export type RoleRow = {
   role: string;
   label: string;
   description: string | null;
+  /** nav page key users with this primary role open first; null = home */
+  startPage: string | null;
   isSystem: boolean;
   userCount: number;
   primaryUserCount: number;

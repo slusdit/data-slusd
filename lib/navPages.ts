@@ -80,6 +80,11 @@ const PAGES: (NavPage & { allowed: (user: AuthzUser) => boolean })[] = [
   { key: "profile", href: "/profile", title: "Profile", description: "Your account, roles and schools", allowed: () => true },
 ];
 
+/** Every page a role's start page can be set to (admin Roles tab): key and title only. */
+export const START_PAGE_OPTIONS: { key: string; title: string }[] = PAGES.filter((page) => page.key !== "home").map(
+  ({ key, title }) => ({ key, title })
+);
+
 /** Pages the user may open, in menu order, as plain data safe to send to the browser. */
 export function navPagesFor(user: AuthzUser): NavPage[] {
   if (!user) return [];

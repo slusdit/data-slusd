@@ -4,27 +4,15 @@ import prisma from "@/lib/db";
 import { getReportCatalogueFor } from "@/lib/reportCatalogue";
 import Dashboard from "./components/Dashboard";
 import ReportsSidebar from "./components/ReportsSidebar";
+import { snapshotCards } from "./components/home/HomeSnapshot";
+import { StartPageRedirect } from "./components/home/StartPage";
+import { resolveStartPage, snapshotMetricsFor } from "@/lib/homePrefs";
 import { navPagesFor } from "@/lib/navPages";
 import { AVAILABLE_DB_YEARS } from "@/lib/schoolYear";
+import { getUserSettings } from "@/lib/userPreferences";
 
 export default async function Home() {
   const session = await auth();
-
-  // Cached, role-filtered catalogue (findings P4/S5): only reports this user
-  // may open are serialized to the browser.
-  let queries: QueryWithCategory[] = [];
-  let categories: any[] = [];
-  let schoolName: string | null = null;
-  if (session?.user) {
-    const user = session.user as SessionUser;
-    const [catalogue, school] = await Promise.all([
-      getReportCatalogueFor(user),
-      prisma.schoolInfo.findUnique({ where: { sc: String(user.activeSchool) }, select: { name: true } }),
-    ]);
-    queries = catalogue.queries as unknown as QueryWithCategory[];
-    categories = catalogue.categories;
-    schoolName = school?.name ?? null;
-  }
 
   // If not logged in, show a simple landing page
   if (!session?.user) {
@@ -40,27 +28,58 @@ export default async function Home() {
       </div>
     );
   }
+  const user = session.user as SessionUser;
+
+  // Cached, role-filtered catalogue (findings P4/S5): only reports this user may open are
+  // serialized to the browser. The user's own home settings and the active school's name
+  // load alongside it.
+  const [catalogue, school, settings] = await Promise.all([
+    getReportCatalogueFor(user),
+    prisma.schoolInfo.findUnique({ where: { sc: String(user.activeSchool) }, select: { name: true } }),
+    getUserSettings(user),
+  ]);
+  const queries = catalogue.queries as unknown as QueryWithCategory[];
+  const pages = navPagesFor(user);
+
+  // Snapshot cards: only the ones this user turned on AND may see are queried. Each
+  // streams in on its own, so the page does not wait for Aeries.
+  const allowedMetrics = snapshotMetricsFor(user);
+  const snapshotVisible = settings.home.sections.find((section) => section.id === "snapshot")?.visible !== false;
+  const shownMetrics = snapshotVisible
+    ? settings.home.metrics.filter((metric) => metric.visible && allowedMetrics.includes(metric.id)).map((metric) => metric.id)
+    : [];
+
+  const start = resolveStartPage({ user: settings.startPage, role: settings.roleStartPage }, pages);
+  const roleStart = resolveStartPage({ role: settings.roleStartPage }, pages);
 
   return (
     <>
+      <StartPageRedirect href={start?.href ?? null} />
+
       {/* Slide-out Reports Sidebar */}
       <ReportsSidebar
-        categories={categories}
+        categories={catalogue.categories}
         queries={queries}
         user={session.user as any}
         session={session}
       />
 
-      {/* Main Dashboard */}
+      {/* Main Dashboard (the root layout provides the <main> landmark) */}
       <div className="min-h-[calc(100vh-4rem)]">
         <Dashboard
-          user={session.user}
-          activeSchool={(session.user as unknown as SessionUser).activeSchool}
-          reports={queries}
-          categories={categories.map((c) => ({ label: c.label, value: c.value }))}
-          pages={navPagesFor(session.user as SessionUser).filter((page) => page.key !== "home")}
-          schoolName={schoolName}
-          yearLabel={AVAILABLE_DB_YEARS.find((y) => y.year === (session.user as SessionUser).activeDbYear)?.label ?? null}
+          user={user}
+          activeSchool={user.activeSchool}
+          reports={catalogue.queries}
+          categories={catalogue.categories.map((category) => ({ label: category.label, value: category.value }))}
+          pages={pages}
+          schoolName={school?.name ?? null}
+          yearLabel={AVAILABLE_DB_YEARS.find((year) => year.year === user.activeDbYear)?.label ?? null}
+          home={settings.home}
+          favoriteOrder={settings.favoriteOrder}
+          startPage={settings.startPage}
+          roleStartTitle={roleStart ? pages.find((page) => page.key === roleStart.key)?.title ?? null : null}
+          allowedMetrics={allowedMetrics}
+          snapshotCards={snapshotCards(user, shownMetrics)}
         />
       </div>
     </>

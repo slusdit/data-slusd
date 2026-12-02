@@ -10,6 +10,7 @@ import { requireAdmin } from "@/lib/authGuard";
 import { recordAudit } from "@/lib/auditLog";
 import { getRoleRow, roleSelect, toRoleRow } from "@/lib/roleRecords";
 import { isValidRoleName, normalizeRoleName, type RoleRow } from "@/lib/roles";
+import { START_PAGE_OPTIONS } from "@/lib/navPages";
 
 export type RoleActionResult = { ok: true; role: RoleRow } | { ok: false; error: string };
 export type RoleDeleteResult = { ok: true } | { ok: false; error: string };
@@ -55,6 +56,8 @@ export async function updateRole(input: {
   id: string;
   label?: string;
   description?: string;
+  /** nav page key, or "" / null for home; left as it is when omitted */
+  startPage?: string | null;
 }): Promise<RoleActionResult> {
   const actor = await requireAdmin();
   const before = await getRoleRow(input.id);
@@ -62,10 +65,19 @@ export async function updateRole(input: {
 
   const label = cleanText(input.label, 191) || before.role;
   const description = cleanText(input.description, 2000) || null;
+  // Only a known page can be a start page; whether a given user may open it is checked
+  // again for that user when it is followed (lib/homePrefs resolveStartPage).
+  let startPage = before.startPage;
+  if (input.startPage !== undefined) {
+    startPage = input.startPage || null;
+    if (startPage && !START_PAGE_OPTIONS.some((page) => page.key === startPage)) {
+      return { ok: false, error: "That start page is not one of the site's pages." };
+    }
+  }
 
   const updated = await prisma.role.update({
     where: { id: input.id },
-    data: { label, description },
+    data: { label, description, startPage },
     select: roleSelect,
   });
   await recordAudit({
@@ -73,8 +85,8 @@ export async function updateRole(input: {
     action: "role.update",
     entity: "Role",
     entityId: input.id,
-    before: { role: before.role, label: before.label, description: before.description },
-    after: { role: before.role, label, description },
+    before: { role: before.role, label: before.label, description: before.description, startPage: before.startPage },
+    after: { role: before.role, label, description, startPage },
   });
   return { ok: true, role: toRoleRow(updated) };
 }
