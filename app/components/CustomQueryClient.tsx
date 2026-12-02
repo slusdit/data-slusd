@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Loader2, Copy, Play, Check, AlertCircle, ChevronDown, ChevronUp, Database, X, Wand2 } from 'lucide-react';
-import DataTableAgGrid from './DataTableAgGrid';
+import AdHocResultsGrid from './AdHocResultsGrid';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -1132,7 +1132,7 @@ export function CustomQueryClient({
               <CardContent>
                 {queryState.results.length > 0 ? (
                   <div className="h-[500px]">
-                    <DataTableAgGrid data={queryState.results} />
+                    <AdHocResultsGrid rows={queryState.results} exportName="custom_query_results" />
                   </div>
                 ) : (
                   <p className="text-muted-foreground py-8 text-center">

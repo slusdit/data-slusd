@@ -195,6 +195,9 @@ function readColumnState(key: string): ColumnState[] | null {
   }
 }
 
+// Stable default so column defs are not rebuilt on every render
+const NO_HIDDEN_COLUMNS: string[] = [];
+
 export interface ReportDataGridHandle {
   /** Forget the saved column layout for this report and size columns to fit. */
   resetColumns(): void;
@@ -217,7 +220,7 @@ export interface ReportDataGridProps {
 const ReportDataGrid = forwardRef<ReportDataGridHandle, ReportDataGridProps>(function ReportDataGrid(
   {
     rows,
-    hiddenColumns = [],
+    hiddenColumns = NO_HIDDEN_COLUMNS,
     pinnedBottomRowData,
     storageKey,
     paginationPageSize = 50,

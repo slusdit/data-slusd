@@ -90,7 +90,7 @@ npx prisma studio       # Open Prisma Studio GUI
 ### Type Safety
 - Strict TypeScript enabled
 - Prisma generates types from schema
-- Custom types in `types/types.ts`
+- Custom types in `types/` (session typing in `types/auth.d.ts`)
 
 ### Session Management
 - Extended session type `SessionUser` includes schools, roles, classes
