@@ -65,6 +65,13 @@ describe("buildChartOptions", () => {
     assert.equal(options.legend.position, "bottom");
   });
 
+  it("only passes stacked to series types that stack", () => {
+    const scatter: any = buildChartOptions({ rows, xKey: "School", yKey: "Tardy", type: "scatter", stacked: true, height: 400 });
+    assert.equal("stacked" in scatter.series[0], false);
+    const area: any = buildChartOptions({ rows, xKey: "School", yKey: "Tardy", type: "area", stacked: true, height: 400 });
+    assert.equal(area.series[0].stacked, true);
+  });
+
   it("omits cornerRadius for non-bar series and hides a single-series legend", () => {
     const options: any = buildChartOptions({ rows, xKey: "School", yKey: "Tardy", type: "line", height: 400 });
     assert.equal(options.series[0].type, "line");
@@ -79,10 +86,13 @@ describe("buildChartOptions", () => {
     assert.equal(pie.series[0].type, "pie");
     assert.equal(pie.series[0].angleKey, "Tardy");
     assert.equal(pie.series[0].legendItemKey, "School");
-    assert.equal(pie.series[0].innerRadiusRatio, 0);
+    // innerRadiusRatio is not a pie option in AG Charts 14 (it warns and is ignored)
+    assert.equal("innerRadiusRatio" in pie.series[0], false);
     assert.equal(pie.axes, undefined);
 
     const donut: any = buildChartOptions({ rows, xKey: "School", yKey: "Tardy", type: "DONUT", height: 400 });
+    assert.equal(donut.series[0].type, "donut");
+    assert.equal(donut.series[0].angleKey, "Tardy");
     assert.equal(donut.series[0].innerRadiusRatio, 0.5);
   });
 

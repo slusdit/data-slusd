@@ -42,6 +42,7 @@ const COMPACT_BELOW_PX = 300;
 /** Above this many categories a full-size chart gets a navigator under the x axis. */
 const NAVIGATOR_ABOVE_CATEGORIES = 15;
 const DEFAULT_X_KEY = "SC";
+const STACKABLE = new Set(["bar", "line", "area"]);
 const BASE_THEME = "ag-polychroma";
 
 export function parseYKeys(yKey: string | null | undefined): string[] {
@@ -138,12 +139,11 @@ export function buildChartOptions({
     return {
       ...base,
       series: [
-        {
-          type: "pie",
-          angleKey: yKeys[0] || "value",
-          legendItemKey: categoryKey,
-          innerRadiusRatio: seriesType === "donut" ? 0.5 : 0,
-        },
+        // AG Charts 14: the hollow centre is its own series type; `innerRadiusRatio`
+        // on a pie series is rejected with a warning and the chart stays a full pie
+        seriesType === "donut"
+          ? { type: "donut", angleKey: yKeys[0] || "value", legendItemKey: categoryKey, innerRadiusRatio: 0.5 }
+          : { type: "pie", angleKey: yKeys[0] || "value", legendItemKey: categoryKey },
       ],
       legend: { position: "right" as const, item: legendItem, ...(isCompact ? { spacing: 4 } : {}) },
     };
@@ -231,7 +231,8 @@ export function buildChartOptions({
           xKey: categoryKey,
           yKey: key,
           yName: key,
-          stacked: stacked === true,
+          // only these series stack; others (a report saved as scatter) warn about the option
+          ...(STACKABLE.has(seriesType) ? { stacked: stacked === true } : {}),
           // cornerRadius is a bar-series option only (AG Charts 14 warns otherwise)
           ...(seriesType === "bar" ? { cornerRadius: isCompact ? 3 : 4 } : {}),
         }));
