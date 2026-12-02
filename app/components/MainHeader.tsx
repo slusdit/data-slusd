@@ -11,6 +11,8 @@ import { getReportCatalogueFor } from "@/lib/reportCatalogue";
 import ActiveSchool, { SelectableSchool } from "./ActiveSchool";
 import ReportsDropdown from "./ReportsDropdown";
 import YearSelector from "./YearSelector";
+import CommandPalette from "./CommandPalette";
+import { navPagesFor } from "@/lib/navPages";
 
 export default async function MainHeader({
   session,
@@ -115,8 +117,20 @@ export default async function MainHeader({
           />
         )}
 
-        {/* Right section: Year selector and User menu */}
+        {/* Right section: search, year selector and user menu */}
         <div className="flex items-center gap-2 pr-2">
+          {session?.user && (
+            <CommandPalette
+              reports={queries.map((q) => ({
+                id: q.id,
+                name: q.name,
+                description: q.description,
+                category: q.category ? { label: q.category.label, value: q.category.value } : null,
+              }))}
+              pages={navPagesFor(session.user as unknown as SessionUser)}
+              favoriteIds={((session.user as unknown as SessionUser).favorites || []).map((f) => f.id)}
+            />
+          )}
           {session?.user && (
             <YearSelector
               activeDbYear={(session.user as unknown as SessionUser).activeDbYear ?? 26}
