@@ -104,6 +104,8 @@ import { addToReportHistory, getReportView, saveReportView } from "@/lib/reportH
 import { filterChips } from "@/lib/filterSummary";
 import PageHeader from "@/app/components/PageHeader";
 import EmptyState from "@/app/components/EmptyState";
+import ReportCardList from "@/app/components/ReportCardList";
+import { useIsMobile } from "@/lib/useIsMobile";
 
 interface Category {
   id: string;
@@ -197,6 +199,10 @@ export default function QueryPageClient({
   const [isRefreshing, startRefresh] = useTransition();
   const [linkCopied, setLinkCopied] = useState(false);
   const [showStats, setShowStats] = useState(false);
+  // Phone-width screens list the rows as cards unless the table is asked for
+  const isMobile = useIsMobile();
+  const [mobileView, setMobileView] = useState<"cards" | "table">("cards");
+  const showCards = isMobile && mobileView === "cards";
   // column filters set in the grid, shown as chips above it
   const [filterModel, setFilterModel] = useState<Record<string, unknown>>({});
   // when these rows arrived from the server; set on the client so server and browser agree
@@ -296,7 +302,10 @@ export default function QueryPageClient({
 
   // Export (finding U1): CSV and Excel (Enterprise), selection-aware, with feedback (U7)
   const exportToCSV = useCallback(() => {
-    if (!gridApi) return;
+    if (!gridApi || gridApi.isDestroyed()) {
+      toast.info("Switch to Table to export");
+      return;
+    }
     exportGridCsv(gridApi, query.name, selectedRows.length > 0);
     toast.success(
       selectedRows.length > 0 ? `Exported ${selectedRows.length} selected rows as CSV` : "Exported CSV"
@@ -304,7 +313,10 @@ export default function QueryPageClient({
   }, [gridApi, query.name, selectedRows.length]);
 
   const exportToExcel = useCallback(() => {
-    if (!gridApi) return;
+    if (!gridApi || gridApi.isDestroyed()) {
+      toast.info("Switch to Table to export");
+      return;
+    }
     exportGridExcel(gridApi, query.name, selectedRows.length > 0);
     toast.success(
       selectedRows.length > 0 ? `Exported ${selectedRows.length} selected rows as Excel` : "Exported Excel"
@@ -426,7 +438,10 @@ export default function QueryPageClient({
 
   // Render grid (finding U1): shared ReportDataGrid, responsive height (fills the
   // viewport on desktop, 70% of it on small screens instead of a fixed calc)
-  const renderGrid = (minHeight: string = "400px") => (
+  const renderGrid = (minHeight: string = "400px") =>
+    showCards ? (
+      <ReportCardList rows={data} hiddenColumns={hiddenColumns} totals={pinnedBottomRow?.[0]} />
+    ) : (
     <div className="w-full h-[70vh] md:h-[calc(100vh-280px)]" style={{ minHeight }}>
       <ReportDataGrid
         ref={gridRef}
@@ -439,7 +454,17 @@ export default function QueryPageClient({
         onFilteredRowsChanged={setFilteredData}
       />
     </div>
-  );
+    );
+
+  // Leaving the table drops its filters and selection, so counts, chart and totals go back to every row
+  const chooseMobileView = (view: "cards" | "table") => {
+    if (view === "cards") {
+      setFilteredData(data);
+      setSelectedRows([]);
+      setFilterModel({});
+    }
+    setMobileView(view);
+  };
 
   // Render chart
   const renderChart = (height: number = 400) => (
@@ -622,7 +647,7 @@ export default function QueryPageClient({
       </Dialog>
 
       {/* Active column filters */}
-      {chips.length > 0 && (
+      {chips.length > 0 && !showCards && (
         <div className="flex flex-wrap items-center gap-2 no-print" aria-label="Active filters">
           <Filter className="h-4 w-4 text-muted-foreground" />
           {chips.map((chip) => (
@@ -641,6 +666,30 @@ export default function QueryPageClient({
           ))}
           <Button variant="ghost" size="sm" className="h-7 px-2" onClick={clearAllFilters}>
             Clear all
+          </Button>
+        </div>
+      )}
+
+      {/* Phone-width screens: rows as cards, or the full table */}
+      {isMobile && (
+        <div role="group" aria-label="Show rows as" className="flex gap-2 no-print">
+          <Button
+            variant={showCards ? "default" : "outline"}
+            size="sm"
+            aria-pressed={showCards}
+            onClick={() => chooseMobileView("cards")}
+          >
+            <LayoutGrid className="h-4 w-4 mr-2" />
+            Cards
+          </Button>
+          <Button
+            variant={showCards ? "outline" : "default"}
+            size="sm"
+            aria-pressed={!showCards}
+            onClick={() => chooseMobileView("table")}
+          >
+            <Table className="h-4 w-4 mr-2" />
+            Table
           </Button>
         </div>
       )}
