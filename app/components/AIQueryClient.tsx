@@ -11,7 +11,7 @@ import {
   Loader2, Sparkles, Copy, Play, Check, AlertCircle, ChevronDown, ChevronUp,
   Bug, RefreshCw, Search, ShieldCheck, Database, X, History, Save, CircleDashed,
 } from 'lucide-react';
-import DataTableAgGrid from './DataTableAgGrid';
+import AdHocResultsGrid from './AdHocResultsGrid';
 import { Separator } from '@/components/ui/separator';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
@@ -468,7 +468,7 @@ export function AIQueryClient({
           <CardContent>
             {result.rowCount > 0 ? (
               <div className="h-[600px]">
-                <DataTableAgGrid data={result.data as Record<string, unknown>[]} />
+                <AdHocResultsGrid rows={result.data as Record<string, unknown>[]} exportName="ai_query_results" />
               </div>
             ) : (
               <div className="py-10 text-center space-y-2">

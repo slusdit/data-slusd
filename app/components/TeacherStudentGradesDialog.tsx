@@ -2,7 +2,8 @@
 // Registers AG Grid Enterprise modules + licence for this grid (finding P1)
 import "@/app/components/providers/AGGridProvider";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
-import { colorSchemeDarkBlue, themeQuartz, ColDef } from "ag-grid-community";
+import { ColDef } from "ag-grid-community";
+import { dataGridTheme } from "@/lib/agGridTheme";
 import { AgGridReact } from "ag-grid-react";
 import { useTheme } from "next-themes";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -54,11 +55,7 @@ const TeacherStudentGradesDialog = ({
   const [gridApi, setGridApi] = useState<GridApi | null>(null);
   const { resolvedTheme } = useTheme();
 
-  const gridThemeClass = useMemo(() => {
-    return resolvedTheme === "dark"
-      ? themeQuartz.withPart(colorSchemeDarkBlue)
-      : themeQuartz;
-  }, [resolvedTheme]);
+  const gridThemeClass = dataGridTheme(resolvedTheme);
   
   // console.log("Props received:", { sc, tn, term, courseTitle, ellStatus, specialEdStatus, ardStatus });
   

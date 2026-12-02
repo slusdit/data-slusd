@@ -31,7 +31,7 @@ import {
 import { useEffect, useState, useCallback } from "react";
 import { useTheme } from "next-themes";
 import { runSavedQuery } from "@/lib/actions/runSavedQuery";
-import { createChartOptions } from "@/lib/chartOptions";
+import { buildChartOptions } from "@/lib/chartOptions";
 import { DataChart } from "./DataChart";
 
 interface FavoriteData {
@@ -150,15 +150,13 @@ export default function Dashboard({ user, activeSchool, quickStats }: DashboardP
     (async () => {
       const updates = await Promise.all(
         stale.map(async (f) => {
-          const chartOptions = await createChartOptions({
-            chartTitle: f.query.name,
-            chartXKey: f.query.chartXKey,
-            chartYKey: f.query.chartYKey,
-            chartTypeKey: f.query.chartTypeKey,
-            rowData: f.data,
-            visibleColumns: f.query.hiddenCols?.split(",") || [],
-            chartStackKey: f.query.chartStackKey || false,
-            aggFunction: "sum",
+          const chartOptions = buildChartOptions({
+            rows: f.data,
+            title: f.query.name,
+            xKey: f.query.chartXKey,
+            yKey: f.query.chartYKey,
+            type: f.query.chartTypeKey,
+            stacked: f.query.chartStackKey,
             theme: resolvedTheme,
             height: 220,
           });

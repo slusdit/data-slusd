@@ -93,7 +93,7 @@ import {
 import FavoriteStarSwitch from "@/app/components/FavoriteStarSwitch";
 import { SessionUser } from "@/auth";
 import { TotalSpec, computeTotalsRow, pickLabelColumn } from "@/lib/reportTotals";
-import { aggregateByCategory } from "@/lib/chartData";
+import { buildChartOptions } from "@/lib/chartOptions";
 import { MAX_ROWS_LABEL } from "@/lib/reportLimits";
 
 interface Category {
@@ -152,21 +152,6 @@ interface QuickStats {
   min: number;
   max: number;
   count: number;
-}
-
-// Helper to abbreviate long labels
-function abbreviateLabel(label: string): string {
-  if (!label || typeof label !== "string") return label;
-  if (label.startsWith("SLVA")) {
-    if (label.includes("Elementary")) return "SLVA-E";
-    if (label.includes("Middle")) return "SLVA-M";
-    if (label.includes("High")) return "SLVA-H";
-  }
-  const dateMatch = label.match(/^\d{4}-(\d{2})-(\d{2})$/);
-  if (dateMatch) {
-    return `${parseInt(dateMatch[1])}/${parseInt(dateMatch[2])}`;
-  }
-  return label;
 }
 
 // Query history storage key
@@ -308,90 +293,21 @@ export default function QueryPageClient({
     return row ? [row] : undefined;
   }, [data, filteredData, selectedRows, totalSpecs]);
 
-  // Chart theme
-  const chartTheme = useMemo(
-    () => (resolvedTheme === "dark" ? "ag-polychroma-dark" : "ag-polychroma"),
-    [resolvedTheme]
-  );
-
-  // Chart options with dynamic chart type
+  // Chart options with dynamic chart type. Charts what the grid shows: the
+  // selection if there is one, otherwise the filtered rows.
   const chartOptions = useMemo(() => {
     if (!query.chart || !data?.length) return null;
-
-    const chartYKeyArray = query.chartYKey?.split(",").map((k) => k.trim()) || [];
-    const xKey = query.chartXKey || "SC";
-    // District-wide reports return one row per school per category (e.g. per date);
-    // sum them so the chart gets one point per category instead of a zig-zag.
-    const sourceRows = aggregateByCategory(
-      selectedRows.length ? selectedRows : filteredData,
-      xKey,
-      chartYKeyArray
-    );
-    const chartData = sourceRows.map((row) => ({
-      ...row,
-      ...(query.chartXKey
-        ? { [query.chartXKey]: abbreviateLabel(String(row[query.chartXKey] || "")) }
-        : {}),
-    }));
-
-    // For pie charts, we need different config
-    if (chartType === "pie" || chartType === "donut") {
-      return {
-        height: 400,
-        theme: chartTheme,
-        data: chartData,
-        title: { text: query.name, fontSize: 16 },
-        series: [
-          {
-            type: "pie",
-            angleKey: chartYKeyArray[0] || "value",
-            legendItemKey: query.chartXKey || "SC",
-            innerRadiusRatio: chartType === "donut" ? 0.5 : 0,
-          },
-        ],
-        legend: { position: "right" },
-      };
-    }
-
-    return {
+    return buildChartOptions({
+      rows: selectedRows.length ? selectedRows : filteredData,
+      title: query.name,
+      xKey: query.chartXKey,
+      yKey: query.chartYKey,
+      type: chartType,
+      stacked: query.chartStackKey,
+      theme: resolvedTheme,
       height: 400,
-      theme: chartTheme,
-      data: chartData,
-      title: { text: query.name, fontSize: 16 },
-      padding: { top: 20, right: 30, bottom: 40, left: 50 },
-      series: chartYKeyArray.map((key) => ({
-        type: chartType,
-        xKey: query.chartXKey || "SC",
-        yKey: key,
-        yName: key,
-        stacked: query.chartStackKey === true,
-        // cornerRadius is a bar-series option only (AG Charts 14 warns otherwise)
-        ...(chartType === "bar" ? { cornerRadius: 4 } : {}),
-      })),
-      // AG Charts 14: axes are keyed by `x` / `y`, not an array
-      axes: {
-        x: {
-          type: "category",
-          position: "bottom",
-          label: { rotation: 0, fontSize: 11 },
-        },
-        y: {
-          type: "number",
-          position: "left",
-          label: {
-            fontSize: 11,
-            formatter: (params: any) => {
-              const val = params.value;
-              if (val >= 1000000) return `${(val / 1000000).toFixed(1)}M`;
-              if (val >= 1000) return `${(val / 1000).toFixed(0)}K`;
-              return val;
-            },
-          },
-        },
-      },
-      legend: { enabled: chartYKeyArray.length > 1, position: "bottom" },
-    };
-  }, [query, data, selectedRows, filteredData, chartTheme, chartType]);
+    });
+  }, [query, data, selectedRows, filteredData, resolvedTheme, chartType]);
 
   // Export (finding U1): CSV and Excel (Enterprise), selection-aware, with feedback (U7)
   const exportToCSV = useCallback(() => {
@@ -410,9 +326,9 @@ export default function QueryPageClient({
     );
   }, [gridApi, query.name, selectedRows.length]);
 
-  const resetColumns = useCallback(() => {
-    gridRef.current?.resetColumns();
-    toast.success("Columns reset");
+  const resetLayout = useCallback(() => {
+    gridRef.current?.resetLayout();
+    toast.success("Layout reset");
   }, []);
 
   // Print function
@@ -769,9 +685,9 @@ export default function QueryPageClient({
                       Export Excel {selectedRows.length > 0 && `(${selectedRows.length})`}
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={resetColumns}>
+                    <DropdownMenuItem onClick={resetLayout}>
                       <RotateCcw className="h-4 w-4 mr-2" />
-                      Reset columns
+                      Reset layout
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={handlePrint}>

@@ -5,7 +5,8 @@ import "@/app/components/providers/AGGridProvider";
 import { useRef, useState, useMemo, useCallback } from "react";
 import { AgGridReact } from "ag-grid-react";
 import { multiRowSelection, selectionColumnDef } from "@/lib/agGridSelection";
-import { themeQuartz } from "ag-grid-community";
+import { adminGridTheme } from "@/lib/agGridTheme";
+import GridSearchInput from "./GridSearchInput";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { deleteFragments } from "@/lib/actions/adminBulk";
@@ -110,16 +111,11 @@ export default function FragmentAdminGrid({
   });
   const [isLoading, setIsLoading] = useState(false);
   const [selectedRows, setSelectedRows] = useState<Fragment[]>([]);
+  const [quickFilter, setQuickFilter] = useState("");
   const [fragmentToDelete, setFragmentToDelete] = useState<Fragment | null>(null);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
 
-  const myTheme = themeQuartz.withParams({
-    backgroundColor: resolvedTheme === "dark" ? "#1f2937" : "#fff",
-    foregroundColor: resolvedTheme === "dark" ? "#fff" : "#000",
-    headerBackgroundColor: resolvedTheme === "dark" ? "#374151" : "#f3f4f6",
-    oddRowBackgroundColor: resolvedTheme === "dark" ? "#1f2937" : "#fff",
-    headerTextColor: resolvedTheme === "dark" ? "#fff" : "#000",
-  });
+  const myTheme = adminGridTheme(resolvedTheme);
 
   const columnDefs = useMemo(
     () => [
@@ -127,7 +123,7 @@ export default function FragmentAdminGrid({
         headerName: "ID",
         field: "fragmentId",
         width: 180,
-        filter: true,
+        filter: "agTextColumnFilter",
         floatingFilter: true,
         sortable: true,
       },
@@ -135,7 +131,7 @@ export default function FragmentAdminGrid({
         headerName: "Name",
         field: "name",
         width: 200,
-        filter: true,
+        filter: "agTextColumnFilter",
         floatingFilter: true,
         sortable: true,
       },
@@ -168,7 +164,7 @@ export default function FragmentAdminGrid({
         field: "snippet",
         flex: 1,
         minWidth: 300,
-        filter: true,
+        filter: "agTextColumnFilter",
         tooltipField: "snippet",
         cellStyle: { fontFamily: "monospace", fontSize: "12px" },
       },
@@ -670,6 +666,7 @@ export default function FragmentAdminGrid({
             </span>
           )}
         </div>
+        <GridSearchInput value={quickFilter} onChange={setQuickFilter} placeholder="Search fragments..." />
         <div className="flex gap-2">
           {selectedRows.length > 0 && (
             <>
@@ -722,6 +719,7 @@ export default function FragmentAdminGrid({
           columnDefs={columnDefs}
           defaultColDef={defaultColDef}
           theme={myTheme}
+          quickFilterText={quickFilter}
           animateRows={true}
           rowSelection={multiRowSelection("filtered")}
 

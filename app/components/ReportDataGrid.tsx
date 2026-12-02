@@ -4,7 +4,8 @@
  * Shared report grid (finding U1): the canonical AG Grid configuration for
  * tabular report output. Owns column inference (NULL-safe numeric typing,
  * number/percent formatting, student-id links), the Enterprise side bar and
- * status bar, theme switching, and per-report column-state persistence.
+ * status bar, theme switching, and the per-report saved layout (columns, sort,
+ * grouping and pivot; see lib/reportGridState).
  *
  * Row-derived state (selection, filtered rows) is reported to the parent so
  * quick stats, charts and the totals footer can be computed there.
@@ -23,9 +24,17 @@ import Link from "next/link";
 import { useTheme } from "next-themes";
 import { AgGridReact } from "ag-grid-react";
 import { multiRowSelection, selectionColumnDef } from "@/lib/agGridSelection";
-import type { ColDef, ColumnState, GridApi, GridReadyEvent } from "ag-grid-community";
-import { colorSchemeDarkBlue, themeQuartz } from "ag-grid-enterprise";
+import type { ColDef, GridApi, GridReadyEvent, StateUpdatedEvent } from "ag-grid-community";
+import { dataGridTheme } from "@/lib/agGridTheme";
 import { inferNumericColumn } from "@/lib/reportTotals";
+import { REPORT_EXCEL_EXPORT_DEFAULTS, REPORT_EXCEL_STYLES, XL_TOTALS, numberExcelClass } from "@/lib/excelStyles";
+import {
+  initialStateFromStored,
+  parseStoredLayout,
+  serializeLayout,
+  shouldPersist,
+  type ParsedLayout,
+} from "@/lib/reportGridState";
 
 // ---------- cell rendering ----------
 
@@ -95,6 +104,9 @@ export function buildReportColumnDefs(rows: any[], hiddenColumns: string[] = [])
         valueFormatter: (params) => formatNumberCell(params.value, isPercent),
         useValueFormatterForExport: false,
         type: "rightAligned",
+        // the explicit cellClass replaces the one from the rightAligned type, so repeat it;
+        // the second class picks the Excel number format (lib/excelStyles)
+        cellClass: ["ag-right-aligned-cell", numberExcelClass(rows, key, isPercent)],
       };
     }
 
@@ -114,9 +126,17 @@ export function exportGridCsv(api: GridApi, name: string, onlySelected: boolean)
   api.exportDataAsCsv({ onlySelected, fileName: exportFileName(name, "csv") });
 }
 
-/** Excel export is an AG Grid Enterprise feature (already licensed). */
+/**
+ * Excel export is an AG Grid Enterprise feature (already licensed). Header, number
+ * and totals styling comes from the grid's excelStyles (lib/excelStyles).
+ */
 export function exportGridExcel(api: GridApi, name: string, onlySelected: boolean): void {
-  api.exportDataAsExcel({ onlySelected, fileName: exportFileName(name, "xlsx"), sheetName: "Report" });
+  api.exportDataAsExcel({
+    ...REPORT_EXCEL_EXPORT_DEFAULTS,
+    onlySelected,
+    fileName: exportFileName(name, "xlsx"),
+    sheetName: "Report",
+  });
 }
 
 // ---------- grid ----------
@@ -131,6 +151,8 @@ const defaultColDef: ColDef = {
   enableValue: true,
   enableRowGroup: true,
   enablePivot: true,
+  // bold, ruled totals row in Excel exports
+  cellClassRules: { [XL_TOTALS]: (params) => params.node.rowPinned === "bottom" },
 };
 
 const statusBar = {
@@ -172,32 +194,27 @@ const sideBar = {
   position: "right" as const,
 };
 
-// Column-state changes that came from the user (not from sizeColumnsToFit or the API)
-const USER_COLUMN_EVENT_SOURCES = new Set([
-  "uiColumnMoved",
-  "uiColumnResized",
-  "uiColumnDragged",
-  "uiColumnSorted",
-  "columnMenu",
-  "toolPanelUi",
-  "autosizeColumns",
-  "contextMenu",
-]);
+// ---------- saved layout (lib/reportGridState) ----------
 
-function readColumnState(key: string): ColumnState[] | null {
+function readStoredLayout(key: string | undefined): ParsedLayout | null {
+  if (!key || typeof window === "undefined") return null;
   try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as ColumnState[]) : null;
+    return parseStoredLayout(localStorage.getItem(key));
   } catch {
-    return null;
+    return null; // storage unavailable
   }
 }
 
+function hiddenByDefinition(columnDefs: ColDef[]): string[] {
+  return columnDefs.filter((c) => c.hide && c.field).map((c) => c.field as string);
+}
+
+// Stable default so column defs are not rebuilt on every render
+const NO_HIDDEN_COLUMNS: string[] = [];
+
 export interface ReportDataGridHandle {
-  /** Forget the saved column layout for this report and size columns to fit. */
-  resetColumns(): void;
+  /** Forget the saved layout for this report: columns, sort, grouping and pivot go back to the report's defaults. */
+  resetLayout(): void;
   getApi(): GridApi | null;
 }
 
@@ -206,7 +223,7 @@ export interface ReportDataGridProps {
   /** upper-cased column names to hide */
   hiddenColumns?: string[];
   pinnedBottomRowData?: any[];
-  /** localStorage key for column-state persistence; omit to disable */
+  /** localStorage key for the saved layout (columns, sort, grouping, pivot); omit to disable */
   storageKey?: string;
   paginationPageSize?: number;
   onGridReady?: (api: GridApi) => void;
@@ -217,7 +234,7 @@ export interface ReportDataGridProps {
 const ReportDataGrid = forwardRef<ReportDataGridHandle, ReportDataGridProps>(function ReportDataGrid(
   {
     rows,
-    hiddenColumns = [],
+    hiddenColumns = NO_HIDDEN_COLUMNS,
     pinnedBottomRowData,
     storageKey,
     paginationPageSize = 50,
@@ -231,12 +248,29 @@ const ReportDataGrid = forwardRef<ReportDataGridHandle, ReportDataGridProps>(fun
   const apiRef = useRef<GridApi | null>(null);
   const [api, setApi] = useState<GridApi | null>(null);
 
-  const gridTheme = useMemo(
-    () => (resolvedTheme === "dark" ? themeQuartz.withPart(colorSchemeDarkBlue) : themeQuartz),
-    [resolvedTheme]
-  );
+  const gridTheme = dataGridTheme(resolvedTheme);
 
   const columnDefs = useMemo(() => buildReportColumnDefs(rows, hiddenColumns), [rows, hiddenColumns]);
+
+  // Columns the report definition hides, kept current for the save handler
+  const defHiddenRef = useRef<string[]>([]);
+  useEffect(() => {
+    defHiddenRef.current = hiddenByDefinition(columnDefs);
+  }, [columnDefs]);
+
+  // The saved layout is read once per report. AG Grid only reads `initialState`
+  // when the grid is created, and the grid is re-created when storageKey changes
+  // (see `key` below), so this is deliberately not recomputed when columns change.
+  const savedLayout = useMemo(() => {
+    const parsed = readStoredLayout(storageKey);
+    if (!parsed) return null;
+    if (parsed.kind === "legacy") return parsed;
+    return {
+      kind: "state" as const,
+      initialState: initialStateFromStored(parsed.stored, hiddenByDefinition(columnDefs)),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storageKey]);
 
   const emitFilteredRows = useCallback(
     (gridApi: GridApi) => {
@@ -250,15 +284,13 @@ const ReportDataGrid = forwardRef<ReportDataGridHandle, ReportDataGridProps>(fun
     [onFilteredRowsChanged]
   );
 
-  const persistColumnState = useCallback(
-    (event: { api: GridApi; source?: string; finished?: boolean }) => {
-      if (!storageKey) return;
-      if (event.finished === false) return;
-      if (event.source && !USER_COLUMN_EVENT_SOURCES.has(event.source)) return;
+  const persistLayout = useCallback(
+    (event: StateUpdatedEvent) => {
+      if (!storageKey || !shouldPersist(event.sources)) return;
       try {
-        localStorage.setItem(storageKey, JSON.stringify(event.api.getColumnState()));
+        localStorage.setItem(storageKey, serializeLayout(event.state, defHiddenRef.current));
       } catch {
-        // storage unavailable; layout simply is not remembered
+        // storage unavailable; the layout simply is not remembered
       }
     },
     [storageKey]
@@ -268,21 +300,22 @@ const ReportDataGrid = forwardRef<ReportDataGridHandle, ReportDataGridProps>(fun
     (event: GridReadyEvent) => {
       apiRef.current = event.api;
       setApi(event.api);
-      const saved = storageKey ? readColumnState(storageKey) : null;
-      if (saved) {
-        event.api.applyColumnState({ state: saved, applyOrder: true });
-      } else {
+      if (savedLayout?.kind === "legacy") {
+        // Layout saved before Grid State was used: a bare column-state array. It is
+        // rewritten in the new format by persistLayout on the next layout change.
+        event.api.applyColumnState({ state: savedLayout.columnState, applyOrder: true });
+      } else if (!savedLayout) {
         event.api.sizeColumnsToFit();
       }
       onGridReady?.(event.api);
     },
-    [onGridReady, storageKey]
+    [onGridReady, savedLayout]
   );
 
   useImperativeHandle(
     ref,
     () => ({
-      resetColumns() {
+      resetLayout() {
         const gridApi = apiRef.current;
         if (storageKey) {
           try {
@@ -292,6 +325,8 @@ const ReportDataGrid = forwardRef<ReportDataGridHandle, ReportDataGridProps>(fun
           }
         }
         if (gridApi) {
+          // back to the column definitions: order, widths, visibility, sort, grouping, aggregation
+          gridApi.setGridOption("pivotMode", false);
           gridApi.resetColumnState();
           gridApi.sizeColumnsToFit();
         }
@@ -308,25 +343,21 @@ const ReportDataGrid = forwardRef<ReportDataGridHandle, ReportDataGridProps>(fun
 
   return (
     <AgGridReact
+      // a different report gets a fresh grid, so its own saved layout is applied
+      key={storageKey ?? "unsaved"}
       theme={gridTheme}
       rowData={rows}
       pinnedBottomRowData={pinnedBottomRowData}
       columnDefs={columnDefs}
       defaultColDef={defaultColDef}
+      initialState={savedLayout?.kind === "state" ? savedLayout.initialState : undefined}
+      onStateUpdated={persistLayout}
       onGridReady={handleGridReady}
       rowSelection={multiRowSelection()}
-
       selectionColumnDef={selectionColumnDef}
       onSelectionChanged={(e) => onSelectionChanged?.(e.api.getSelectedRows())}
       onFilterChanged={(e) => emitFilteredRows(e.api)}
-      onSortChanged={(e) => {
-        emitFilteredRows(e.api);
-        persistColumnState(e);
-      }}
-      onColumnMoved={persistColumnState}
-      onColumnResized={persistColumnState}
-      onColumnVisible={persistColumnState}
-      onColumnPinned={persistColumnState}
+      onSortChanged={(e) => emitFilteredRows(e.api)}
       enableCellTextSelection
       pagination
       paginationPageSize={paginationPageSize}
@@ -336,6 +367,8 @@ const ReportDataGrid = forwardRef<ReportDataGridHandle, ReportDataGridProps>(fun
       statusBar={statusBar}
       enableCharts={true}
       cellSelection={true}
+      excelStyles={REPORT_EXCEL_STYLES}
+      defaultExcelExportParams={REPORT_EXCEL_EXPORT_DEFAULTS}
     />
   );
 });
