@@ -5,6 +5,8 @@ import { FileText, Upload, CheckCircle, AlertTriangle, Info } from "lucide-react
 import { Badge } from "@/components/ui/badge";
 import PageHeader from "@/app/components/PageHeader";
 
+export const metadata = { title: "IEP Upload" };
+
 const uploadIEP = () => {
   return (
     <div className="container mx-auto px-4 py-6 max-w-5xl">

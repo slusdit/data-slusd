@@ -5,6 +5,8 @@ import { redirect } from 'next/navigation';
 import prisma from '@/lib/db';
 import { userCanAccessAI } from '@/lib/authorization';
 
+export const metadata = { title: "Custom Query" };
+
 // Define grade ranges for each school
 // TK = -1, K = 0, 1-12 = 1-12
 const SCHOOL_GRADE_RANGES: Record<string, { low: number; high: number }> = {

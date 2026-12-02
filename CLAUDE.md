@@ -72,6 +72,8 @@ npx prisma studio       # Open Prisma Studio GUI
 - `lib/chartTypes.ts` - The chart types a report can use (bar, line, area, pie, donut, heatmap, box plot); `Query.chartTypeKey` is a free string, not the Prisma `CHARTTYPE` enum
 - `lib/agGridTheme.ts` - Shared grid themes (`dataGridTheme`, `adminGridTheme`)
 - `lib/excelStyles.ts` - Excel export styles; the style ids double as cell class names
+- `app/components/PageHeader.tsx`, `EmptyState.tsx`, `PageSkeleton.tsx` - The shared page heading (breadcrumb, title, actions), the "nothing to show" block, and the skeletons that `loading.tsx` files render; use these instead of building new ones per page
+- `app/components/HomeFinder.tsx` - Home page search box, recently viewed (browser `localStorage`, `lib/reportHistory.ts`) and category cards; fed only the role-filtered catalogue
 - `lib/reportSearch.ts` / `lib/navPages.ts` - Report and page search for the header search box and Ctrl+K palette (`CommandPalette`); they only ever see the role-filtered catalogue and the pages the user's roles allow
 
 #### Data Models

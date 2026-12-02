@@ -5,6 +5,8 @@ import { Languages, Upload, AlertTriangle, Info, Construction } from "lucide-rea
 import { Badge } from "@/components/ui/badge";
 import PageHeader from "@/app/components/PageHeader";
 
+export const metadata = { title: "RFEP Upload" };
+
 // Flip to false once the RFEP backend is working end to end.
 const UNDER_CONSTRUCTION = true;
 

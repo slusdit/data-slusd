@@ -58,6 +58,7 @@ export default async function MainHeader({
   return (
     <header className="w-full sticky top-0 z-50">
       <nav
+        aria-label="Main"
         className={`
             flex
             h-[4.5rem]

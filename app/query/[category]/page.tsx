@@ -3,10 +3,24 @@ import { auth, SessionUser } from "@/auth";
 import { getReportCatalogueFor } from "@/lib/reportCatalogue";
 import PageHeader from "@/app/components/PageHeader";
 import CategoryReportList from "@/app/components/CategoryReportList";
-import { Card, CardContent } from "@/components/ui/card";
+import EmptyState from "@/app/components/EmptyState";
+import { Button } from "@/components/ui/button";
+import { FolderOpen } from "lucide-react";
+import Link from "next/link";
+import type { Metadata } from "next";
 
 interface PageProps {
   params: Promise<{ category: string }>;
+}
+
+// Browser tab title: the category's label, if this user can see the category
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { category } = await params;
+  const session = await auth();
+  if (!session?.user) return {};
+  const { categories } = await getReportCatalogueFor(session.user as SessionUser);
+  const found = categories.find((c) => c.value === decodeURIComponent(category));
+  return found ? { title: found.label } : {};
 }
 
 /**
@@ -38,11 +52,15 @@ export default async function CategoryPage({ params }: PageProps) {
       <PageHeader title={label} description={`${reports.length} report${reports.length === 1 ? "" : "s"}`} />
 
       {reports.length === 0 ? (
-        <Card>
-          <CardContent className="py-10 text-center text-muted-foreground">
-            No reports in this category are available to you.
-          </CardContent>
-        </Card>
+        <EmptyState
+          icon={<FolderOpen />}
+          title="No reports here for you"
+          description="This category has no reports your account can open. If you expected to see one, ask a site administrator to check your roles."
+        >
+          <Button asChild variant="outline">
+            <Link href="/">Back to home</Link>
+          </Button>
+        </EmptyState>
       ) : (
         <CategoryReportList reports={reports} />
       )}

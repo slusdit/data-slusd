@@ -8,7 +8,8 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { BarChart3, Search, Table2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import EmptyState from "@/app/components/EmptyState";
 import { Input } from "@/components/ui/input";
 import { reportHref, searchReports, type SearchableReport } from "@/lib/reportSearch";
 
@@ -47,15 +48,12 @@ export default function CategoryReportList({ reports }: { reports: CategoryRepor
       )}
 
       {shown.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center gap-3 py-10 text-center text-muted-foreground">
-            <p>No reports in this category match &ldquo;{filter.trim()}&rdquo;.</p>
-            <Button variant="outline" size="sm" onClick={() => setFilter("")}>
-              <X className="mr-2 h-4 w-4" />
-              Clear the filter
-            </Button>
-          </CardContent>
-        </Card>
+        <EmptyState icon={<Search />} title="No reports match" description={`Nothing in this category matches "${filter.trim()}".`}>
+          <Button variant="outline" size="sm" onClick={() => setFilter("")}>
+            <X className="mr-2 h-4 w-4" />
+            Clear the filter
+          </Button>
+        </EmptyState>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((report) => {

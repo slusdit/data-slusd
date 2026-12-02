@@ -52,7 +52,7 @@ export default async function Home() {
       />
 
       {/* Main Dashboard */}
-      <main className="min-h-[calc(100vh-4rem)]">
+      <div className="min-h-[calc(100vh-4rem)]">
         <Dashboard
           user={session.user}
           activeSchool={(session.user as unknown as SessionUser).activeSchool}
@@ -62,7 +62,7 @@ export default async function Home() {
           schoolName={schoolName}
           yearLabel={AVAILABLE_DB_YEARS.find((y) => y.year === (session.user as SessionUser).activeDbYear)?.label ?? null}
         />
-      </main>
+      </div>
     </>
   );
 }

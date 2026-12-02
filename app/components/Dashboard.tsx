@@ -34,6 +34,7 @@ import { runSavedQuery } from "@/lib/actions/runSavedQuery";
 import { buildChartOptions } from "@/lib/chartOptions";
 import { DataChart } from "./DataChart";
 import HomeFinder from "./HomeFinder";
+import EmptyState from "./EmptyState";
 import { reportHref } from "@/lib/reportSearch";
 
 interface FavoriteData {
@@ -280,15 +281,11 @@ export default function Dashboard({
         </div>
 
         {(!user?.favorites || user.favorites.length === 0) ? (
-          <Card className="border-dashed">
-            <CardContent className="flex flex-col items-center justify-center py-10">
-              <Star className="h-10 w-10 text-muted-foreground mb-4" />
-              <h3 className="text-lg font-medium mb-2">No favorites yet</h3>
-              <p className="text-muted-foreground text-center">
-                Add reports to your favorites by clicking the star icon on any query page.
-              </p>
-            </CardContent>
-          </Card>
+          <EmptyState
+            icon={<Star />}
+            title="No favorites yet"
+            description="Open a report and select the star beside its title. Your favorites show up here, charts included."
+          />
         ) : (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {chartFavorites.map((query) => {

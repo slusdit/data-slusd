@@ -18,7 +18,8 @@ const fontSans = FontSans({
 });
 
 export const metadata: Metadata = {
-  title: "SLUSD Data",
+  // pages set their own name; the tab reads "Admin | SLUSD Data"
+  title: { default: "SLUSD Data", template: "%s | SLUSD Data" },
   description: "SLUSD Data",
 };
 
@@ -43,6 +44,13 @@ export default async function RootLayout({
           <TooltipProvider
             delayDuration={1800}
           >
+              {/* First stop for keyboard users: jump past the header */}
+              <a
+                href="#main-content"
+                className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground focus:shadow-lg focus:ring-2 focus:ring-ring"
+              >
+                Skip to main content
+              </a>
               {/* Emulation Banner - shows when admin is viewing as another user */}
               {isEmulating && user?.emulatingUser && user?.realUser && (
                 <EmulationBanner
@@ -53,7 +61,7 @@ export default async function RootLayout({
               <div className={`sticky ${isEmulating ? 'top-[32px]' : 'top-0'} z-40`}>
                 <MainHeader session={session} />
               </div>
-              <main className={`flex-grow flex justify-center overflow-y-auto ${isEmulating ? 'pt-0' : ''}`}>
+              <main id="main-content" tabIndex={-1} className={`outline-hidden flex-grow flex justify-center overflow-y-auto ${isEmulating ? 'pt-0' : ''}`}>
                 <div className="px-4 w-[95%] lg:w-[90%] bg-background">
                   {session ? children :
                     <UnauthorizedButton

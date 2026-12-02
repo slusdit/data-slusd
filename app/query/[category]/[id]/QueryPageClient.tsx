@@ -102,6 +102,8 @@ import { chartTypeOptions as listChartTypes } from "@/lib/chartTypes";
 import { MAX_ROWS_LABEL } from "@/lib/reportLimits";
 import { addToReportHistory, getReportView, saveReportView } from "@/lib/reportHistory";
 import { filterChips } from "@/lib/filterSummary";
+import PageHeader from "@/app/components/PageHeader";
+import EmptyState from "@/app/components/EmptyState";
 
 interface Category {
   id: string;
@@ -381,7 +383,7 @@ export default function QueryPageClient({
   if (error) {
     return (
       <div className="container mx-auto px-4 py-6">
-        <div className="flex flex-col items-center justify-center min-h-[400px] text-center">
+        <div role="alert" className="flex flex-col items-center justify-center min-h-[400px] text-center">
           <AlertCircle className="h-16 w-16 text-destructive mb-4" />
           <h2 className="text-xl font-semibold mb-2">Something went wrong</h2>
           <p className="text-muted-foreground max-w-md mb-4">{error}</p>
@@ -393,52 +395,31 @@ export default function QueryPageClient({
     );
   }
 
-  // Empty state
+  // Nothing came back: say so, and keep the way out (breadcrumb) and the way to retry
   if (!data || data.length === 0) {
     return (
       <div className="container mx-auto px-4 py-6">
-        <Breadcrumb className="mb-4">
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbLink href="/">Home</BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            {query.category && (
-              <>
-                <BreadcrumbItem>
-                  <BreadcrumbLink href={`/query/${query.category.value}`}>
-                    {query.category.label}
-                  </BreadcrumbLink>
-                </BreadcrumbItem>
-                <BreadcrumbSeparator />
-              </>
-            )}
-            <BreadcrumbItem>
-              <BreadcrumbPage>{query.name}</BreadcrumbPage>
-            </BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
-
-        <Card>
-          <CardHeader>
-            <div className="flex items-start justify-between gap-4">
-              <div className="space-y-2">
-                {query.category && <Badge variant="outline">{query.category.label}</Badge>}
-                <h1 className="text-2xl font-bold">{query.name}</h1>
-              </div>
-              <FavoriteStarSwitch queryId={query.id} user={user} />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-col items-center justify-center min-h-[300px] text-center">
-              <FileSpreadsheet className="h-16 w-16 text-muted-foreground mb-4" />
-              <h2 className="text-xl font-semibold mb-2">No Results Found</h2>
-              <p className="text-muted-foreground max-w-md">
-                This query returned no data. Try adjusting your parameters or check back later.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+        <PageHeader
+          title={query.name}
+          description={query.description || undefined}
+          crumbs={
+            query.category
+              ? [{ label: query.category.label, href: `/query/${encodeURIComponent(query.category.value)}` }]
+              : []
+          }
+          actions={<FavoriteStarSwitch queryId={query.id} user={user} />}
+        />
+        <EmptyState
+          variant="page"
+          icon={<FileSpreadsheet />}
+          title="This report has no rows right now"
+          description="The report ran, but nothing matched for the school and year selected at the top of the page. Try another school or year, or run it again later."
+        >
+          <Button variant="outline" onClick={handleRefresh} disabled={isRefreshing}>
+            <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? "animate-spin" : ""}`} />
+            Run again
+          </Button>
+        </EmptyState>
       </div>
     );
   }

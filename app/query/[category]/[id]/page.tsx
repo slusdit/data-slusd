@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { auth, SessionUser } from "@/auth";
 import { runQueryWithMeta, formatQueryErrorForUser } from "@/lib/aeries";
 import { userCanRunQuery } from "@/lib/authorization";
@@ -10,6 +11,16 @@ import QueryPageClient from "./QueryPageClient";
 // Types
 interface PageProps {
   params: Promise<{ id: string; category: string }>;
+}
+
+// Browser tab title: the report's name, but only if this user may open the report
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { id } = await params;
+  const session = await auth();
+  if (!session?.user) return {};
+  const { queries } = await getReportCatalogueFor(session.user as SessionUser);
+  const report = queries.find((q) => q.id === id);
+  return report ? { title: report.name } : {};
 }
 
 // Main component - Server Component for data fetching

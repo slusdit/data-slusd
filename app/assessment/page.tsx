@@ -1,6 +1,8 @@
 import { ClipboardList } from "lucide-react";
 import PageHeader from "@/app/components/PageHeader";
 
+export const metadata = { title: "Assessment" };
+
 export default function AssessmentPage() {
   return (
     <div className="container mx-auto py-6">

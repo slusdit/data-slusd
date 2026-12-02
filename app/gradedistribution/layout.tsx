@@ -2,6 +2,8 @@ import { auth } from "@/auth";
 import UnauthorizedButton from "../components/UnauthorizedButton";
 import AccessDenied from "../components/AccessDenied";
 
+export const metadata = { title: "Grade Distribution" };
+
 export default async function GradedistributionLayout({
     children,
 

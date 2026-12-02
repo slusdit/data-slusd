@@ -11,6 +11,8 @@ import { getDefaultDbYear, updateDefaultDbYear } from "@/lib/appSettings";
 import { calculateCurrentSchoolYear } from "@/lib/schoolYear";
 import { ensureSystemRoles, listRoles } from "@/lib/roleRecords";
 
+export const metadata = { title: "Admin" };
+
 type UserRole = {
   id: string;
   role: string;

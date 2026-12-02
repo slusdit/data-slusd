@@ -5,6 +5,8 @@ import prisma from "@/lib/db";
 import ActiveSchool from "../components/ActiveSchool";
 import YearSelector from "../components/YearSelector";
 
+export const metadata = { title: "Profile" };
+
 /**
  * Profile: the same school picker as the header, fed from the user's
  * effective schools (UserSchool rows plus admin overrides), so the two

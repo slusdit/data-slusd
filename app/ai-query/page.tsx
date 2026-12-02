@@ -5,6 +5,8 @@ import { redirect } from 'next/navigation';
 import prisma from '@/lib/db';
 import { userCanAccessAI } from '@/lib/authorization';
 
+export const metadata = { title: "AI Query Builder" };
+
 export default async function AIQueryPage() {
   const session = await auth();
 
