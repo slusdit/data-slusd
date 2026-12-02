@@ -66,6 +66,11 @@ npx prisma studio       # Open Prisma Studio GUI
 - `lib/fragment-service.ts` - AI query fragment management
 - `lib/query-composer.ts` - SQL query composition for AI
 - `lib/llm-client.ts` - LLM integration for query generation
+- `app/components/ReportDataGrid.tsx` - The one report grid (saved reports, AI and custom query results via `AdHocResultsGrid`)
+- `lib/reportGridState.ts` - Per-report saved grid layout (AG Grid state; filters are deliberately not saved)
+- `lib/chartOptions.ts` - `buildChartOptions`, the only builder for standalone AG Charts options
+- `lib/agGridTheme.ts` - Shared grid themes (`dataGridTheme`, `adminGridTheme`)
+- `lib/excelStyles.ts` - Excel export styles; the style ids double as cell class names
 
 #### Data Models
 - Multi-tenant with school isolation

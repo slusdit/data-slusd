@@ -27,6 +27,7 @@ import { multiRowSelection, selectionColumnDef } from "@/lib/agGridSelection";
 import type { ColDef, GridApi, GridReadyEvent, StateUpdatedEvent } from "ag-grid-community";
 import { dataGridTheme } from "@/lib/agGridTheme";
 import { inferNumericColumn } from "@/lib/reportTotals";
+import { REPORT_EXCEL_EXPORT_DEFAULTS, REPORT_EXCEL_STYLES, XL_TOTALS, numberExcelClass } from "@/lib/excelStyles";
 import {
   initialStateFromStored,
   parseStoredLayout,
@@ -103,6 +104,9 @@ export function buildReportColumnDefs(rows: any[], hiddenColumns: string[] = [])
         valueFormatter: (params) => formatNumberCell(params.value, isPercent),
         useValueFormatterForExport: false,
         type: "rightAligned",
+        // the explicit cellClass replaces the one from the rightAligned type, so repeat it;
+        // the second class picks the Excel number format (lib/excelStyles)
+        cellClass: ["ag-right-aligned-cell", numberExcelClass(rows, key, isPercent)],
       };
     }
 
@@ -122,9 +126,17 @@ export function exportGridCsv(api: GridApi, name: string, onlySelected: boolean)
   api.exportDataAsCsv({ onlySelected, fileName: exportFileName(name, "csv") });
 }
 
-/** Excel export is an AG Grid Enterprise feature (already licensed). */
+/**
+ * Excel export is an AG Grid Enterprise feature (already licensed). Header, number
+ * and totals styling comes from the grid's excelStyles (lib/excelStyles).
+ */
 export function exportGridExcel(api: GridApi, name: string, onlySelected: boolean): void {
-  api.exportDataAsExcel({ onlySelected, fileName: exportFileName(name, "xlsx"), sheetName: "Report" });
+  api.exportDataAsExcel({
+    ...REPORT_EXCEL_EXPORT_DEFAULTS,
+    onlySelected,
+    fileName: exportFileName(name, "xlsx"),
+    sheetName: "Report",
+  });
 }
 
 // ---------- grid ----------
@@ -139,6 +151,8 @@ const defaultColDef: ColDef = {
   enableValue: true,
   enableRowGroup: true,
   enablePivot: true,
+  // bold, ruled totals row in Excel exports
+  cellClassRules: { [XL_TOTALS]: (params) => params.node.rowPinned === "bottom" },
 };
 
 const statusBar = {
@@ -353,6 +367,8 @@ const ReportDataGrid = forwardRef<ReportDataGridHandle, ReportDataGridProps>(fun
       statusBar={statusBar}
       enableCharts={true}
       cellSelection={true}
+      excelStyles={REPORT_EXCEL_STYLES}
+      defaultExcelExportParams={REPORT_EXCEL_EXPORT_DEFAULTS}
     />
   );
 });

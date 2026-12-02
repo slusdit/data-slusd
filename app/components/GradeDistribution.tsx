@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 import { dataGridTheme } from "@/lib/agGridTheme";
+import { REPORT_EXCEL_EXPORT_DEFAULTS, REPORT_EXCEL_STYLES, XL_PERCENT } from "@/lib/excelStyles";
 import { GridApi } from "ag-grid-community"; // Import GridApi type
 import { generatePaginationOptions } from "@/lib/utils";
 import MultiDropdownSelector from "./MultiDropdownSelector";
@@ -879,6 +880,16 @@ const GradeDistribution = ({
     }
   }, [gridApi]);
 
+  // Excel export (AG Grid Enterprise): the filtered, sorted rows with styled headers and percents
+  const exportToExcel = useCallback(() => {
+    if (!gridApi) return;
+    gridApi.exportDataAsExcel({
+      ...REPORT_EXCEL_EXPORT_DEFAULTS,
+      fileName: `Grade_Distribution_${new Date().toISOString().split("T")[0]}.xlsx`,
+      sheetName: "Grade Distribution",
+    });
+  }, [gridApi]);
+
   const columnDefs = useMemo(
     () => [
       {
@@ -947,6 +958,7 @@ const GradeDistribution = ({
         field: "aPercent",
         headerName: "A%",
         type: "numericColumn",
+        cellClass: ["ag-right-aligned-cell", XL_PERCENT],
         cellRenderer: PercentCellRenderer,
         valueFormatter: (params: any) =>
           params.value ? params.value.toFixed(1) : "",
@@ -961,6 +973,7 @@ const GradeDistribution = ({
         field: "bPercent",
         headerName: "B%",
         type: "numericColumn",
+        cellClass: ["ag-right-aligned-cell", XL_PERCENT],
         cellRenderer: PercentCellRenderer,
         valueFormatter: (params: any) =>
           params.value ? params.value.toFixed(1) : "",
@@ -975,6 +988,7 @@ const GradeDistribution = ({
         field: "cPercent",
         headerName: "C%",
         type: "numericColumn",
+        cellClass: ["ag-right-aligned-cell", XL_PERCENT],
         cellRenderer: PercentCellRenderer,
         valueFormatter: (params: any) =>
           params.value ? params.value.toFixed(1) : "",
@@ -989,6 +1003,7 @@ const GradeDistribution = ({
         field: "dPercent",
         headerName: "D%",
         type: "numericColumn",
+        cellClass: ["ag-right-aligned-cell", XL_PERCENT],
         cellRenderer: PercentCellRenderer,
         valueFormatter: (params: any) =>
           params.value ? params.value.toFixed(1) : "",
@@ -1003,6 +1018,7 @@ const GradeDistribution = ({
         field: "fPercent",
         headerName: "F%",
         type: "numericColumn",
+        cellClass: ["ag-right-aligned-cell", XL_PERCENT],
         cellRenderer: PercentCellRenderer,
         valueFormatter: (params: any) =>
           params.value ? params.value.toFixed(1) : "",
@@ -1017,6 +1033,7 @@ const GradeDistribution = ({
         field: "otherPercent",
         headerName: "Other %",
         type: "numericColumn",
+        cellClass: ["ag-right-aligned-cell", XL_PERCENT],
         cellRenderer: (props: any) => `${props.value ? props.value.toFixed(1) : 0}%`,
         filter: "agNumberColumnFilter",
         flex: 1,
@@ -1544,7 +1561,7 @@ const GradeDistribution = ({
           <Card>
             <CardHeader>
               <CardTitle>Grade Distribution Data</CardTitle>
-              <div className="flex justify-between items-center">
+              <div className="flex items-center gap-2">
                 <Button
                   onClick={exportToCSV}
                   className="bg-primary text-primary-foreground hover:bg-primary/90"
@@ -1558,6 +1575,9 @@ const GradeDistribution = ({
                   ) : (
                     "Export to CSV"
                   )}
+                </Button>
+                <Button variant="outline" onClick={exportToExcel} disabled={showLoading || !data?.length}>
+                  Export to Excel
                 </Button>
               </div>
             </CardHeader>
@@ -1585,6 +1605,8 @@ const GradeDistribution = ({
                     cellSelection={true}
                     pivotMode={false}
                     pivotPanelShow="onlyWhenPivoting"
+                    excelStyles={REPORT_EXCEL_STYLES}
+                    defaultExcelExportParams={REPORT_EXCEL_EXPORT_DEFAULTS}
                     loadingOverlayComponent="Loading..."
                     loadingOverlayComponentParams={{
                       loadingMessage: "Loading data...",
