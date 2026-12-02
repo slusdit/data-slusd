@@ -1,9 +1,13 @@
 // The snapshot cards on the home page: one number each, for the school and year chosen
 // in the header. Server components: each card loads its own number and streams in when
 // ready, so a slow Aeries query delays one card, not the page.
+//
+// The cards are deliberately small (a label, the number and one line of detail) so the
+// row stays a strip at the top of the page; the definition opens from the info icon and
+// the breakdown from the arrow.
 import { Suspense } from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Info } from "lucide-react";
 import type { SessionUser } from "@/auth";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SNAPSHOT_METRICS, type SnapshotMetricId } from "@/lib/homePrefs";
@@ -12,78 +16,53 @@ import type { SnapshotCardData } from "@/lib/snapshotMetrics";
 
 const metricInfo = (id: SnapshotMetricId) => SNAPSHOT_METRICS.find((metric) => metric.id === id)!;
 
-function CardFrame({ id, children }: { id: SnapshotMetricId; children: React.ReactNode }) {
+function CardFrame({ id, href, children }: { id: SnapshotMetricId; href?: string; children: React.ReactNode }) {
   const info = metricInfo(id);
   return (
-    <section aria-label={info.label} className="flex h-full flex-col rounded-lg border bg-card p-4">
-      <h3 className="text-sm font-medium text-muted-foreground">{info.label}</h3>
-      <div className="mt-1 flex-1">{children}</div>
-      <details className="mt-3 text-xs text-muted-foreground">
-        <summary className="cursor-pointer select-none hover:text-foreground">How this is counted</summary>
-        <p className="mt-1 leading-relaxed">{info.definition}</p>
+    <section aria-label={info.label} className="h-full rounded-lg border bg-card px-3 py-2">
+      <details className="group">
+        <summary className="flex cursor-pointer list-none items-center gap-1 text-xs font-medium text-muted-foreground [&::-webkit-details-marker]:hidden">
+          <h3 className="min-w-0 flex-1 truncate">{info.label}</h3>
+          <Info className="h-3.5 w-3.5 shrink-0 opacity-60 group-open:opacity-100 group-hover:opacity-100" aria-hidden="true" />
+          <span className="sr-only">How this is counted</span>
+        </summary>
+        <p className="mb-1 mt-1 text-xs leading-relaxed text-muted-foreground">{info.definition}</p>
       </details>
+      <div className="flex items-baseline gap-2">
+        {children}
+        {href && (
+          <Link
+            href={href}
+            aria-label={`${info.label}: see the breakdown`}
+            title="See the breakdown"
+            className="ml-auto shrink-0 self-center rounded p-1 text-primary hover:bg-accent"
+          >
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        )}
+      </div>
     </section>
   );
 }
 
-/** Small columns, one per label, sharing one scale. The numbers are in the list beside them for screen readers. */
-function MiniBars({ bars }: { bars: { label: string; value: number }[] }) {
-  const max = Math.max(...bars.map((bar) => bar.value), 1);
-  return (
-    <div className="mt-3">
-      <div className="flex h-14 items-end gap-[2px]" aria-hidden="true">
-        {bars.map((bar) => (
-          <div key={bar.label} className="flex h-full min-w-0 flex-1 flex-col justify-end" title={`${bar.label}: ${bar.value.toLocaleString("en-US")}`}>
-            <div className="w-full rounded-t-[3px] bg-primary/70" style={{ height: `${Math.max((bar.value / max) * 100, 3)}%` }} />
-          </div>
-        ))}
-      </div>
-      <div className="mt-1 flex gap-[2px]" aria-hidden="true">
-        {bars.map((bar) => (
-          <div key={bar.label} className="min-w-0 flex-1 truncate text-center text-[10px] leading-none text-muted-foreground">
-            {bar.label}
-          </div>
-        ))}
-      </div>
-      <ul className="sr-only">
-        {bars.map((bar) => (
-          <li key={bar.label}>
-            Grade {bar.label}: {bar.value.toLocaleString("en-US")}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 export function SnapshotCardView({ data }: { data: SnapshotCardData }) {
-  if (data.status === "error") {
+  if (data.status !== "ok") {
+    const detail = data.status === "error" ? "Could not be loaded just now." : data.detail;
     return (
       <CardFrame id={data.id}>
-        <p className="text-2xl font-semibold text-muted-foreground">—</p>
-        <p className="mt-1 text-sm text-muted-foreground">This number could not be loaded just now.</p>
-      </CardFrame>
-    );
-  }
-  if (data.status === "empty") {
-    return (
-      <CardFrame id={data.id}>
-        <p className="text-2xl font-semibold text-muted-foreground">—</p>
-        <p className="mt-1 text-sm text-muted-foreground">{data.detail}</p>
+        <p className="text-xl font-semibold text-muted-foreground">—</p>
+        <p className="min-w-0 truncate text-xs text-muted-foreground" title={detail}>
+          {detail}
+        </p>
       </CardFrame>
     );
   }
   return (
-    <CardFrame id={data.id}>
-      <p className="text-3xl font-bold tracking-tight tabular-nums">{data.value}</p>
-      <p className="mt-1 text-sm text-muted-foreground">{data.detail}</p>
-      {data.bars && data.bars.length > 1 && <MiniBars bars={data.bars} />}
-      {data.href && (
-        <Link href={data.href} className="mt-2 inline-flex items-center gap-1 text-sm text-primary hover:underline">
-          See the breakdown
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </Link>
-      )}
+    <CardFrame id={data.id} href={data.href}>
+      <p className="text-xl font-bold tracking-tight tabular-nums">{data.value}</p>
+      <p className="min-w-0 truncate text-xs text-muted-foreground" title={data.detail}>
+        {data.detail}
+      </p>
     </CardFrame>
   );
 }
@@ -94,13 +73,12 @@ async function SnapshotCard({ user, id }: { user: SessionUser; id: SnapshotMetri
 
 function CardSkeleton({ id }: { id: SnapshotMetricId }) {
   return (
-    <div role="status" className="flex h-full flex-col rounded-lg border bg-card p-4">
+    <div role="status" className="h-full rounded-lg border bg-card px-3 py-2">
       <span className="sr-only">Loading {metricInfo(id).label}</span>
-      <h3 className="text-sm font-medium text-muted-foreground" aria-hidden="true">
+      <h3 className="text-xs font-medium text-muted-foreground" aria-hidden="true">
         {metricInfo(id).label}
       </h3>
-      <Skeleton className="mt-2 h-9 w-28" />
-      <Skeleton className="mt-2 h-4 w-48 max-w-full" />
+      <Skeleton className="mt-1 h-6 w-24" />
     </div>
   );
 }

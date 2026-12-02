@@ -4,7 +4,6 @@
 
 export const HOME_SECTIONS = [
   { id: "snapshot", label: "School snapshot", description: "Enrollment, attendance and grade numbers for the selected school" },
-  { id: "search", label: "Search box", description: "Find a report or page by name" },
   { id: "recent", label: "Recently viewed", description: "The last reports opened in this browser" },
   { id: "favorites", label: "Favorites", description: "Your starred reports" },
   { id: "categories", label: "Browse by category", description: "Report categories with counts" },

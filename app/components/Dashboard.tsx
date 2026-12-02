@@ -1,6 +1,6 @@
 "use client";
 
-// The home page. It is a stack of sections (snapshot cards, search, recently viewed,
+// The home page. It is a stack of sections (snapshot cards, recently viewed,
 // favourites, categories, quick actions) that each user arranges for themselves: order
 // and visibility come from their saved preferences (lib/homePrefs), edited in the
 // Customize panel (home/HomeCustomizer). Everything listed here is already limited on
@@ -55,7 +55,7 @@ import type { NavPage } from "@/lib/navPages";
 import { reportHref, type ReportCategory, type SearchableReport } from "@/lib/reportSearch";
 import { DataChart } from "./DataChart";
 import EmptyState from "./EmptyState";
-import { HomeCategories, HomeRecent, HomeSearch } from "./HomeFinder";
+import { HomeCategories, HomeRecent } from "./HomeFinder";
 import HomeCustomizer, { type HomeDraft } from "./home/HomeCustomizer";
 
 // A favourite as the session carries it (a Query row with its category)
@@ -280,24 +280,24 @@ export default function Dashboard({
   const sections: Record<HomeSectionId, () => ReactNode> = {
     snapshot: () =>
       visibleMetrics.length === 0 ? null : (
-        <section aria-labelledby="home-snapshot" className="space-y-3">
+        <section aria-labelledby="home-snapshot" className="space-y-2">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h2 id="home-snapshot" className="text-lg font-semibold">
+            <h2 id="home-snapshot" className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
               School snapshot
             </h2>
             <p className="text-sm text-muted-foreground">
               {[schoolName || "All your schools", yearLabel].filter(Boolean).join(" · ")}
             </p>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
             {visibleMetrics.map((metric) => (
               <div key={metric.id}>
                 {snapshotCards[metric.id] ?? (
-                  <div className="flex h-full flex-col rounded-lg border border-dashed bg-card p-4">
-                    <h3 className="text-sm font-medium text-muted-foreground">
+                  <div className="h-full rounded-lg border border-dashed bg-card px-3 py-2">
+                    <h3 className="text-xs font-medium text-muted-foreground">
                       {SNAPSHOT_METRICS.find((known) => known.id === metric.id)?.label}
                     </h3>
-                    <p className="mt-2 text-sm text-muted-foreground">Loads when you save.</p>
+                    <p className="mt-1 text-xs text-muted-foreground">Loads when you save.</p>
                   </div>
                 )}
               </div>
@@ -305,8 +305,6 @@ export default function Dashboard({
           </div>
         </section>
       ),
-
-    search: () => <HomeSearch reports={reports} pages={pages} />,
 
     recent: () => (
       <HomeRecent reports={reports} emptyHint={customizing ? "Reports you open will be listed here." : undefined} />

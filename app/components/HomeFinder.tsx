@@ -1,30 +1,24 @@
 "use client";
 
-// The "find a report" parts of the home page: a search box, the reports this browser
-// opened recently, and the categories to browse. Three components, because each is a
-// home page section the user can move or hide (lib/homePrefs).
+// The "find a report" parts of the home page: the reports this browser opened recently
+// and the categories to browse. Two components, because each is a home page section the
+// user can move or hide (lib/homePrefs). Searching is the header's job (CommandPalette).
 //
 // `reports` and `categories` are the signed-in user's own catalogue, already filtered
-// by role on the server (lib/reportCatalogue), and `pages` the pages their roles allow
-// (lib/navPages). Recently viewed comes from this browser's localStorage and is checked
+// by role on the server (lib/reportCatalogue). Recently viewed comes from this browser's localStorage and is checked
 // against that same catalogue, so a report the user can no longer open is not listed.
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ArrowRight, Clock, FileSpreadsheet, FolderOpen, LayoutGrid } from "lucide-react";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { searchNavPages, type NavPage } from "@/lib/navPages";
+import { ArrowRight, Clock, FileSpreadsheet, FolderOpen } from "lucide-react";
 import { REPORT_HISTORY_KEY, getReportHistory, visibleHistory } from "@/lib/reportHistory";
 import {
   categoryHref,
   countReportsByCategory,
   reportHref,
-  searchReports,
   type ReportCategory,
   type SearchableReport,
 } from "@/lib/reportSearch";
 
-const MAX_RESULTS = 8;
 const MAX_RECENT = 5;
 
 // The stored history as a string, so React can compare snapshots; "[]" on the server
@@ -40,90 +34,6 @@ const readHistory = () => {
   }
 };
 const noHistory = () => "[]";
-
-export function HomeSearch({ reports, pages }: { reports: SearchableReport[]; pages: NavPage[] }) {
-  const router = useRouter();
-  const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(false);
-
-  const typed = query.trim().length > 0;
-  const reportHits = useMemo(() => searchReports(reports, query, MAX_RESULTS), [reports, query]);
-  const pageHits = useMemo(() => searchNavPages(pages, query).slice(0, 4), [pages, query]);
-
-  return (
-    <div
-      className="relative max-w-2xl"
-      onFocus={() => setOpen(true)}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
-      }}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") {
-          setQuery("");
-          setOpen(false);
-        }
-      }}
-    >
-      {/* matching and ranking are done by lib/reportSearch, not by the list component */}
-      <Command shouldFilter={false} label="Search reports and pages" className="overflow-visible rounded-lg border shadow-xs">
-        <CommandInput
-          value={query}
-          onValueChange={(value) => {
-            setQuery(value);
-            setOpen(true);
-          }}
-          placeholder={`Search ${reports.length.toLocaleString()} reports...`}
-          className="h-12 text-base"
-        />
-        {typed && open && (
-          <CommandList
-            // keep focus in the input while a result is clicked
-            onMouseDown={(event) => event.preventDefault()}
-            className="absolute left-0 right-0 top-full z-30 mt-1 max-h-[420px] rounded-lg border bg-popover shadow-lg"
-          >
-            <CommandEmpty>No reports or pages match.</CommandEmpty>
-            {reportHits.length > 0 && (
-              <CommandGroup heading="Reports">
-                {reportHits.map((report) => (
-                  <CommandItem
-                    key={report.id}
-                    value={`report-${report.id}`}
-                    onSelect={() => router.push(reportHref(report))}
-                    className="py-2"
-                  >
-                    <FileSpreadsheet className="mr-2 h-4 w-4 shrink-0 text-muted-foreground" />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate">{report.name}</div>
-                      {report.description && (
-                        <div className="truncate text-xs text-muted-foreground">{report.description}</div>
-                      )}
-                    </div>
-                    {report.category && (
-                      <span className="ml-2 shrink-0 text-xs text-muted-foreground">{report.category.label}</span>
-                    )}
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            )}
-            {pageHits.length > 0 && (
-              <CommandGroup heading="Pages">
-                {pageHits.map((page) => (
-                  <CommandItem key={page.key} value={`page-${page.key}`} onSelect={() => router.push(page.href)} className="py-2">
-                    <LayoutGrid className="mr-2 h-4 w-4 shrink-0 text-muted-foreground" />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate">{page.title}</div>
-                      <div className="truncate text-xs text-muted-foreground">{page.description}</div>
-                    </div>
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            )}
-          </CommandList>
-        )}
-      </Command>
-    </div>
-  );
-}
 
 /**
  * The last reports opened in this browser, limited to ones still in the user's
