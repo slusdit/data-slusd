@@ -3,7 +3,7 @@
 // hand-edited or empty) and is always passed through a normalizer before use.
 
 export const HOME_SECTIONS = [
-  { id: "snapshot", label: "School snapshot", description: "Enrollment, attendance and grade numbers for the selected school" },
+  { id: "snapshot", label: "School snapshot", description: "Small numbers beside the greeting, always in the top row" },
   { id: "recent", label: "Recently viewed", description: "The last reports opened in this browser" },
   { id: "favorites", label: "Favorites", description: "Your starred reports" },
   { id: "categories", label: "Browse by category", description: "Report categories with counts" },

@@ -278,33 +278,8 @@ export default function Dashboard({
   const quickActions = pages.filter((page) => !NOT_QUICK_ACTIONS.includes(page.key));
 
   const sections: Record<HomeSectionId, () => ReactNode> = {
-    snapshot: () =>
-      visibleMetrics.length === 0 ? null : (
-        <section aria-labelledby="home-snapshot" className="space-y-2">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h2 id="home-snapshot" className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              School snapshot
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              {[schoolName || "All your schools", yearLabel].filter(Boolean).join(" · ")}
-            </p>
-          </div>
-          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-            {visibleMetrics.map((metric) => (
-              <div key={metric.id}>
-                {snapshotCards[metric.id] ?? (
-                  <div className="h-full rounded-lg border border-dashed bg-card px-3 py-2">
-                    <h3 className="text-xs font-medium text-muted-foreground">
-                      {SNAPSHOT_METRICS.find((known) => known.id === metric.id)?.label}
-                    </h3>
-                    <p className="mt-1 text-xs text-muted-foreground">Loads when you save.</p>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </section>
-      ),
+    // drawn in the top row, between the greeting and Customize, not in the stack
+    snapshot: () => null,
 
     recent: () => (
       <HomeRecent reports={reports} emptyHint={customizing ? "Reports you open will be listed here." : undefined} />
@@ -422,10 +397,12 @@ export default function Dashboard({
   };
 
   const nothingShown = prefs.sections.every((section) => !section.visible);
+  const snapshotShown =
+    visibleMetrics.length > 0 && prefs.sections.find((section) => section.id === "snapshot")?.visible !== false;
 
   return (
     <div className="flex-1 space-y-6 p-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {prefs.greeting ? (
           <div>
             <h1 className="text-2xl font-bold tracking-tight">
@@ -438,7 +415,38 @@ export default function Dashboard({
         ) : (
           <h1 className="sr-only">Home</h1>
         )}
-        <Button variant="outline" size="sm" className="ml-auto" onClick={() => setDraft(current)} disabled={customizing}>
+        {snapshotShown && (
+          <section
+            aria-labelledby="home-snapshot"
+            title={[schoolName || "All your schools", yearLabel].filter(Boolean).join(" · ")}
+            className="ml-auto flex flex-wrap items-center divide-x divide-border/70"
+          >
+            <h2 id="home-snapshot" className="sr-only">
+              School snapshot
+            </h2>
+            {visibleMetrics.map((metric) => (
+              <div key={metric.id} className="px-1.5 first:pl-0 last:pr-0">
+                {snapshotCards[metric.id] ?? (
+                  <div className="px-2 py-0.5">
+                    <h3 className="whitespace-nowrap text-[11px] font-medium leading-tight text-muted-foreground">
+                      {SNAPSHOT_METRICS.find((known) => known.id === metric.id)?.label}
+                    </h3>
+                    <p className="text-xs leading-tight text-muted-foreground" title="Loads when you save.">
+                      after saving
+                    </p>
+                  </div>
+                )}
+              </div>
+            ))}
+          </section>
+        )}
+        <Button
+          variant="outline"
+          size="sm"
+          className={snapshotShown ? "" : "ml-auto"}
+          onClick={() => setDraft(current)}
+          disabled={customizing}
+        >
           <SlidersHorizontal className="h-4 w-4 mr-2" />
           Customize
         </Button>
