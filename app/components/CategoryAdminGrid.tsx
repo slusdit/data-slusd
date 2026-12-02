@@ -2,13 +2,13 @@
 // Registers AG Grid Enterprise modules + licence for this grid
 import "@/app/components/providers/agGridSetup";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useTheme } from "next-themes";
 import { AgGridReact, type CustomCellRendererProps } from "ag-grid-react";
-import type { ColDef } from "ag-grid-community";
+import type { ColDef, RowDragEndEvent } from "ag-grid-community";
 import { ADMIN_GRID_HEIGHT, ADMIN_STATUS_BAR } from "@/app/components/adminGrid";
 import { adminGridTheme } from "@/lib/agGridTheme";
 import GridSearchInput from "./GridSearchInput";
@@ -38,11 +38,12 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Pencil, Trash2, Plus, TriangleAlert, List, Grid3x3 } from "lucide-react";
+import { Pencil, Trash2, Plus, TriangleAlert, List, Grid3x3, ArrowUp, ArrowDown } from "lucide-react";
 import MultiDropdownSelector from "./MultiDropdownSelector";
 import { formatRole } from "@/lib/roles";
 import { categoryValueFromLabel } from "@/lib/reportAccess";
 import CategoryAccessMatrix from "./CategoryAccessMatrix";
+import { reorderCategories } from "@/lib/actions/adminAccess";
 
 type CategoryRole = {
   id: string;
@@ -87,6 +88,11 @@ type CategoryGridContext = {
   onEdit: (category: Category) => void;
   onDelete: (category: Category) => void;
   reportCounts: Record<string, number>;
+  /** move a category one place up (-1) or down (1) */
+  onMove: (category: Category, direction: -1 | 1) => void;
+  /** ids in the order shown, to know which rows are first and last */
+  order: string[];
+  reordering: boolean;
 };
 
 function CategoryRolesCell({ data }: CustomCellRendererProps<Category>) {
@@ -113,6 +119,28 @@ function CategoryActionsCell({ data, context }: CustomCellRendererProps<Category
   if (!data) return null;
   return (
     <div className="flex h-full items-center gap-1">
+      <Button
+        variant="ghost"
+        size="sm"
+        className="h-7 w-7 p-0"
+        onClick={() => context.onMove(data, -1)}
+        disabled={context.reordering || context.order[0] === data.id}
+        aria-label={`Move ${data.label} up`}
+        title="Move up"
+      >
+        <ArrowUp className="h-4 w-4" />
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="h-7 w-7 p-0"
+        onClick={() => context.onMove(data, 1)}
+        disabled={context.reordering || context.order[context.order.length - 1] === data.id}
+        aria-label={`Move ${data.label} down`}
+        title="Move down"
+      >
+        <ArrowDown className="h-4 w-4" />
+      </Button>
       <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => context.onEdit(data)} aria-label={`Edit ${data.label}`}>
         <Pencil className="h-4 w-4" />
       </Button>
@@ -128,7 +156,7 @@ const rolesText = (category: Category) =>
   category.roles.length > 0 ? category.roles.map((role) => role.role).join(", ") : "Everyone (no roles set)";
 
 const COLUMN_DEFS: ColDef<Category>[] = [
-  { headerName: "Label", field: "label", width: 260, filter: "agTextColumnFilter", floatingFilter: true },
+  { headerName: "Label", field: "label", width: 280, filter: "agTextColumnFilter", floatingFilter: true, rowDrag: true },
   { headerName: "Value", field: "value", width: 240, filter: "agTextColumnFilter", floatingFilter: true },
   {
     headerName: "Reports",
@@ -139,7 +167,7 @@ const COLUMN_DEFS: ColDef<Category>[] = [
     filter: "agNumberColumnFilter",
     floatingFilter: true,
   },
-  { headerName: "Sort", field: "sort", width: 110, filter: "agNumberColumnFilter", floatingFilter: true, sort: "asc" },
+  { headerName: "Order", field: "sort", width: 110, filter: "agNumberColumnFilter", floatingFilter: true },
   {
     headerName: "Who can open it",
     colId: "roles",
@@ -151,17 +179,20 @@ const COLUMN_DEFS: ColDef<Category>[] = [
     floatingFilter: true,
     cellRenderer: CategoryRolesCell,
   },
-  { headerName: "Actions", colId: "actions", width: 110, sortable: false, filter: false, cellRenderer: CategoryActionsCell },
+  { headerName: "Actions", colId: "actions", width: 170, pinned: "right", sortable: false, filter: false, resizable: false, cellRenderer: CategoryActionsCell },
 ];
 
 const DEFAULT_COL_DEF: ColDef<Category> = { resizable: true, sortable: true };
+
+const bySort = (list: Category[]) => [...list].sort((a, b) => a.sort - b.sort || a.label.localeCompare(b.label));
 
 export default function CategoryAdminGrid({
   categories: initialCategories,
   roles,
   reportCounts = NO_COUNTS,
 }: CategoryAdminGridProps) {
-  const [categories, setCategories] = useState<Category[]>(initialCategories);
+  const [categories, setCategories] = useState<Category[]>(() => bySort(initialCategories));
+  const [reordering, setReordering] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -178,7 +209,7 @@ export default function CategoryAdminGrid({
   const [seenCategories, setSeenCategories] = useState(initialCategories);
   if (seenCategories !== initialCategories) {
     setSeenCategories(initialCategories);
-    setCategories(initialCategories);
+    setCategories(bySort(initialCategories));
   }
 
   const roleItems = useMemo(() => {
@@ -206,7 +237,7 @@ export default function CategoryAdminGrid({
   };
 
   const handleAdd = () => {
-    setFormData(emptyForm);
+    setFormData({ ...emptyForm, sort: categories.reduce((max, c) => Math.max(max, c.sort), 0) + 1 });
     setAddDialogOpen(true);
   };
 
@@ -226,7 +257,7 @@ export default function CategoryAdminGrid({
         roleIds: formData.roleIds,
       });
       setCategories((prev) =>
-        prev.map((c) => (c.id === result.id ? result : c))
+        bySort(prev.map((c) => (c.id === result.id ? result : c)))
       );
       toast.success("Category updated successfully");
       setEditDialogOpen(false);
@@ -283,11 +314,60 @@ export default function CategoryAdminGrid({
 
   // handlers for the grid's action buttons, passed through the grid context so the
   // column definitions can stay constant
-  const gridContext: CategoryGridContext = useMemo(
-    () => ({ onEdit: handleEdit, onDelete: handleDelete, reportCounts }),
-    // the handlers only set state; a new object is needed only when the counts change
-    [reportCounts]
+  /** Save a new order (ids, first first): shown at once, put back if the server says no. */
+  const saveOrder = useCallback(
+    async (ids: string[]) => {
+      const previous = categories;
+      const byId = new Map(previous.map((category) => [category.id, category]));
+      setCategories(ids.map((id, index) => ({ ...byId.get(id)!, sort: index + 1 })));
+      setReordering(true);
+      try {
+        const result = await reorderCategories(ids);
+        if (!result.ok) {
+          toast.error(result.error);
+          setCategories(previous);
+          return;
+        }
+        toast.success("Category order saved");
+        router.refresh();
+      } catch {
+        toast.error("The order could not be saved. Try again.");
+        setCategories(previous);
+      } finally {
+        setReordering(false);
+      }
+    },
+    [categories, router]
   );
+
+  const moveCategory = (category: Category, direction: -1 | 1) => {
+    const ids = categories.map((c) => c.id);
+    const from = ids.indexOf(category.id);
+    const to = from + direction;
+    if (from < 0 || to < 0 || to >= ids.length) return;
+    [ids[from], ids[to]] = [ids[to], ids[from]];
+    void saveOrder(ids);
+  };
+
+  // Dragging a row: the grid has already moved it, so read the new order off the grid.
+  const onRowDragEnd = (event: RowDragEndEvent<Category>) => {
+    const ids: string[] = [];
+    event.api.forEachNode((node) => {
+      if (node.data) ids.push(node.data.id);
+    });
+    if (ids.length !== categories.length || ids.every((id, index) => id === categories[index].id)) return;
+    void saveOrder(ids);
+  };
+
+  const order = useMemo(() => categories.map((category) => category.id), [categories]);
+  const gridContext: CategoryGridContext = {
+    onEdit: handleEdit,
+    onDelete: handleDelete,
+    onMove: moveCategory,
+    reportCounts,
+    order,
+    reordering,
+  };
 
   const categoryFormFields = (
     <div className="space-y-4">
@@ -317,17 +397,7 @@ export default function CategoryAdminGrid({
           The short name in the category&apos;s web address (/query/{formData.value || "value"}). Changing it breaks saved links.
         </p>
       </div>
-      <div className="space-y-2">
-        <Label htmlFor="sort">Sort Order</Label>
-        <Input
-          id="sort"
-          type="number"
-          value={formData.sort}
-          onChange={(e) =>
-            setFormData({ ...formData, sort: parseInt(e.target.value) || 0 })
-          }
-        />
-      </div>
+      {/* the order is set in the list, by dragging a row or with its arrows */}
       <div className="space-y-2">
         <Label>Roles (users with any of these roles can access this category)</Label>
         <MultiDropdownSelector
@@ -405,6 +475,8 @@ export default function CategoryAdminGrid({
           animateRows={true}
           getRowId={(params) => params.data.id}
           statusBar={ADMIN_STATUS_BAR}
+          rowDragManaged={true}
+          onRowDragEnd={onRowDragEnd}
           overlayNoRowsTemplate='No categories yet. Click "Add Category" to create one.'
         />
       </div>

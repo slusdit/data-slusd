@@ -14,14 +14,15 @@ import { updateUser } from "@/lib/formActions";
 import { deleteUser } from "@/lib/actions/adminBulk";
 import ConfirmDeleteDialog from "./ConfirmDeleteDialog";
 import { useTheme } from "next-themes";
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -32,7 +33,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Pencil, Trash2, Download, UserPlus, Loader2, Eye } from "lucide-react";
+import { Pencil, Trash2, Download, Loader2, Eye, ChevronDown, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import MultiDropdownSelector from "./MultiDropdownSelector";
 import { SITE_ADMIN_ASSIGNABLE_ROLES, formatRole } from "@/lib/roles";
@@ -80,6 +81,15 @@ type UserAdminGridProps = {
 
 // Roles that Site Admins can assign (not superadmin-level or hand-created roles)
 const siteAdminAllowedRoles: readonly string[] = SITE_ADMIN_ASSIGNABLE_ROLES;
+
+/** The special permissions a user has, as short labels. Empty for an ordinary account. */
+function permissionLabels(user: User): string[] {
+  const labels: string[] = [];
+  if (user.admin) labels.push("Admin");
+  if (user.queryEdit) labels.push("Query edit");
+  if (user.addedSchools || user.blockedSchools || user.addedRoles || user.blockedRoles) labels.push("Overrides");
+  return labels;
+}
 
 export default function UserAdminGrid({
   dataIn,
@@ -165,6 +175,17 @@ export default function UserAdminGrid({
         filter: "agTextColumnFilter",
         floatingFilter: true,
         sortable: true,
+        cellRenderer: (params: any) =>
+          params.data ? (
+            <button
+              type="button"
+              onClick={() => handleEdit(params.data)}
+              className="text-left font-medium hover:underline focus-visible:underline outline-hidden"
+              title={`Edit ${params.value}`}
+            >
+              {params.value}
+            </button>
+          ) : null,
       },
       {
         headerName: "Email",
@@ -241,24 +262,28 @@ export default function UserAdminGrid({
         },
       },
       {
-        headerName: "Admin",
-        field: "admin",
-        width: 80,
-        cellRenderer: (params: any) => (
-          <span className={params.value ? "text-green-600" : "text-muted-foreground"}>
-            {params.value ? "Yes" : "No"}
-          </span>
-        ),
-      },
-      {
-        headerName: "Query Edit",
-        field: "queryEdit",
-        width: 100,
-        cellRenderer: (params: any) => (
-          <span className={params.value ? "text-green-600" : "text-muted-foreground"}>
-            {params.value ? "Yes" : "No"}
-          </span>
-        ),
+        headerName: "Permissions",
+        colId: "permissions",
+        width: 230,
+        filter: "agTextColumnFilter",
+        floatingFilter: true,
+        sortable: true,
+        // text for search, filtering, sorting and the CSV export
+        valueGetter: (params: any) => (params.data ? permissionLabels(params.data).join(", ") : ""),
+        cellRenderer: (params: any) => {
+          if (!params.data) return null;
+          const labels = permissionLabels(params.data);
+          if (labels.length === 0) return <span className="text-muted-foreground">Standard</span>;
+          return (
+            <div className="flex h-full items-center gap-1 overflow-hidden">
+              {labels.map((label) => (
+                <Badge key={label} variant={label === "Overrides" ? "outline" : "secondary"} className="text-xs shrink-0">
+                  {label}
+                </Badge>
+              ))}
+            </div>
+          );
+        },
       },
       {
         headerName: "Last Login",
@@ -297,6 +322,9 @@ export default function UserAdminGrid({
       {
         headerName: "Actions",
         width: 130,
+        pinned: "right" as const,
+        sortable: false,
+        resizable: false,
         cellRenderer: (params: any) => (
           <div className="flex gap-1 items-center h-full">
             {!isSiteAdmin && (
@@ -602,40 +630,23 @@ export default function UserAdminGrid({
               {/* Site Admins cannot grant/revoke admin or query edit permissions */}
               {!isSiteAdmin && (
                 <>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleBulkSetAdmin(true)}
-                    disabled={isLoading}
-                  >
-                    {isLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                    Grant Admin
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleBulkSetAdmin(false)}
-                    disabled={isLoading}
-                  >
-                    Revoke Admin
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleBulkSetQueryEdit(true)}
-                    disabled={isLoading}
-                  >
-                    Grant Query Edit
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleBulkSetQueryEdit(false)}
-                    disabled={isLoading}
-                  >
-                    Revoke Query Edit
-                  </Button>
-                  <div className="w-px h-6 bg-border mx-1" />
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" size="sm" disabled={isLoading}>
+                        {isLoading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <ShieldCheck className="h-4 w-4 mr-2" />}
+                        Permissions
+                        <ChevronDown className="h-3.5 w-3.5 ml-1.5 opacity-60" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => handleBulkSetAdmin(true)}>Grant Admin</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleBulkSetAdmin(false)}>Revoke Admin</DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={() => handleBulkSetQueryEdit(true)}>Grant Query Edit</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleBulkSetQueryEdit(false)}>Revoke Query Edit</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                  <div className="w-px h-6 bg-border mx-1 self-center" />
                 </>
               )}
             </>
@@ -681,15 +692,13 @@ export default function UserAdminGrid({
         onConfirm={confirmDeleteUser}
       />
 
-      {/* Edit Dialog */}
-      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Edit User</DialogTitle>
-            <DialogDescription>
-              Update user information, roles, and permissions
-            </DialogDescription>
-          </DialogHeader>
+      {/* Edit panel */}
+      <Sheet open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-y-auto sm:max-w-xl">
+          <SheetHeader>
+            <SheetTitle>{selectedUser?.name || "Edit user"}</SheetTitle>
+            <SheetDescription>{selectedUser?.email}. Changes apply when you save.</SheetDescription>
+          </SheetHeader>
 
           <div className="grid gap-4 py-4">
             <div className="grid grid-cols-2 gap-4">
@@ -798,10 +807,13 @@ export default function UserAdminGrid({
 
             {/* Manual Overrides Section - Only for Super Admins */}
             {!isSiteAdmin && (
-              <div className="border-t pt-4 mt-4">
-                <h3 className="text-sm font-semibold mb-3 text-orange-600 dark:text-orange-400">
-                  Manual Overrides
-                </h3>
+              <details
+                className="border-t pt-4 mt-4"
+                open={Boolean(formData.addedSchools || formData.blockedSchools || formData.addedRoles || formData.blockedRoles) || undefined}
+              >
+                <summary className="cursor-pointer text-sm font-semibold mb-3 text-orange-600 dark:text-orange-400">
+                  Manual overrides
+                </summary>
                 <p className="text-xs text-muted-foreground mb-4">
                   These overrides take precedence over Aeries permissions. Use comma-separated values.
                 </p>
@@ -867,11 +879,11 @@ export default function UserAdminGrid({
                     </p>
                   </div>
                 </div>
-              </div>
+              </details>
             )}
           </div>
 
-          <DialogFooter>
+          <SheetFooter className="mt-auto gap-2 border-t pt-4">
             <Button variant="outline" onClick={() => setIsEditDialogOpen(false)} disabled={isLoading}>
               Cancel
             </Button>
@@ -879,9 +891,9 @@ export default function UserAdminGrid({
               {isLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
               Save Changes
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
