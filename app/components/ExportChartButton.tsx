@@ -1,92 +1,90 @@
-// @ts-nocheck
-import React, { useState } from 'react';
-import { Button } from "@/components/ui/button";
+"use client";
+
+// Downloads a standalone AG Chart as an image, for reports and slide decks.
+//
+// Uses the chart's own download(): it redraws the chart off screen at the requested
+// size, so the slide-size image is sharp instead of a stretched copy of what is on
+// the page, and on-page controls (zoom buttons, tooltips) are not in the picture.
+import { useState, type RefObject } from "react";
+import type { AgChartInstance } from "ag-charts-community";
+import { Download, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { Button, type ButtonProps } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuTrigger
+  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Download, Loader2 } from "lucide-react";
 
-/**
- * ExportChartButton component for exporting AG Charts as PNG or JPEG
- * 
- * @param {Object} props - Component props
- * @param {React.RefObject} props.chartRef - Reference to the AG Chart instance
- * @param {string} props.filename - Base filename for the exported image (default: "grade-distribution")
- * @param {boolean} props.disabled - Whether the button is disabled
- */
-const ExportChartButton = ({ 
-  chartRef, 
-  filename = "grade-distribution", 
-  disabled = false 
-}) => {
+/** 16:9 at full HD: fills a PowerPoint or Google Slides slide without scaling up. */
+export const SLIDE_IMAGE_SIZE = { width: 1920, height: 1080 } as const;
+
+type ImageChoice = {
+  key: string;
+  label: string;
+  fileFormat: "image/png" | "image/jpeg";
+  extension: "png" | "jpg";
+  size?: { width: number; height: number };
+};
+
+export const CHART_IMAGE_CHOICES: ImageChoice[] = [
+  { key: "png", label: "PNG, as shown", fileFormat: "image/png", extension: "png" },
+  {
+    key: "png-slide",
+    label: `PNG for slides (${SLIDE_IMAGE_SIZE.width} × ${SLIDE_IMAGE_SIZE.height})`,
+    fileFormat: "image/png",
+    extension: "png",
+    size: SLIDE_IMAGE_SIZE,
+  },
+  { key: "jpg", label: "JPEG, as shown", fileFormat: "image/jpeg", extension: "jpg" },
+];
+
+/** A file name Windows and macOS both accept: no path or reserved characters. */
+export function chartImageFileName(name: string, extension: string): string {
+  const base = name
+    .replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/[. ]+$/, "")
+    .slice(0, 120);
+  return `${base || "chart"}.${extension}`;
+}
+
+type ExportChartButtonProps = {
+  chartRef: RefObject<AgChartInstance | null>;
+  /** File name without the extension. */
+  filename?: string;
+  disabled?: boolean;
+  label?: string;
+  variant?: ButtonProps["variant"];
+};
+
+const ExportChartButton = ({
+  chartRef,
+  filename = "chart",
+  disabled = false,
+  label = "Export Chart",
+  variant,
+}: ExportChartButtonProps) => {
   const [isExporting, setIsExporting] = useState(false);
 
-  const exportChart = (fileType) => {
+  const exportChart = async (choice: ImageChoice) => {
+    const chart = chartRef.current;
+    if (!chart) {
+      toast.error("The chart is not ready yet");
+      return;
+    }
+    setIsExporting(true);
     try {
-      setIsExporting(true);
-      
-      if (!chartRef || !chartRef.current || !chartRef.current.chart) {
-        console.error('Chart reference not available');
-        setIsExporting(false);
-        return;
-      }
-      
-
-      if (chartRef.current.chart.download) {
-        chartRef.current.chart.download(`${filename}.${fileType}`);
-        setIsExporting(false);
-        return;
-      }
-
-      let canvas = null;
-      const chart = chartRef.current.chart;
-      
-      if (chart && chart.scene && chart.scene.canvas) {
-        canvas = chart.scene.canvas.element;
-      }
-
-      if (!canvas) {
-        const chartContainer = chartRef.current;
-        if (chartContainer && chartContainer.parentElement) {
-          canvas = chartContainer.parentElement.querySelector('canvas');
-        }
-      }
-      
-      if (!canvas) {
-        canvas = document.querySelector('.ag-chart-wrapper canvas') || 
-                document.querySelector('div[class*="ag-chart"] canvas');
-      }
-      
-      if (!canvas) {
-        const canvases = document.querySelectorAll('canvas');
-        if (canvases.length > 0) {
-          canvas = Array.from(canvases).reduce((largest, current) => {
-            return (!largest || 
-                    (current.width * current.height) > (largest.width * largest.height)) 
-                   ? current : largest;
-          }, null);
-        }
-      }
-      
-      if (!canvas) {
-        console.error('Chart canvas not found using any method');
-        setIsExporting(false);
-        return;
-      }
-      
-      const dataUrl = canvas.toDataURL(`image/${fileType}`);
-      
-      const link = document.createElement('a');
-      link.download = `${filename}.${fileType}`;
-      link.href = dataUrl;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      await chart.download({
+        fileName: chartImageFileName(filename, choice.extension),
+        fileFormat: choice.fileFormat,
+        ...choice.size,
+      });
     } catch (error) {
-      console.error('Error exporting chart:', error);
+      console.error("Error exporting chart:", error);
+      toast.error("Could not export the chart");
     } finally {
       setIsExporting(false);
     }
@@ -95,38 +93,17 @@ const ExportChartButton = ({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button 
-
-          size="sm"
-          className="flex items-center gap-2"
-          disabled={disabled || isExporting}
-        >
-          {isExporting ? (
-            <>
-              <Loader2 size={16} className="mr-1 animate-spin" />
-              Exporting...
-            </>
-          ) : (
-            <>
-              <Download size={16} />
-              Export Chart
-            </>
-          )}
+        <Button size="sm" variant={variant} className="flex items-center gap-2" disabled={disabled || isExporting}>
+          {isExporting ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+          {isExporting ? "Exporting..." : label}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem 
-          onClick={() => exportChart('png')}
-          disabled={isExporting}
-        >
-          Export as PNG
-        </DropdownMenuItem>
-        <DropdownMenuItem 
-          onClick={() => exportChart('jpeg')}
-          disabled={isExporting}
-        >
-          Export as JPEG
-        </DropdownMenuItem>
+        {CHART_IMAGE_CHOICES.map((choice) => (
+          <DropdownMenuItem key={choice.key} onClick={() => exportChart(choice)} disabled={isExporting}>
+            {choice.label}
+          </DropdownMenuItem>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -5,7 +5,7 @@
  * An AG Grid with search, column filters and CSV export; each row expands
  * (master/detail) to show the before and after snapshots.
  */
-import "@/app/components/providers/AGGridProvider";
+import "@/app/components/providers/agGridSetup";
 import { useCallback, useRef, useState } from "react";
 import { useTheme } from "next-themes";
 import { AgGridReact, type CustomCellRendererProps } from "ag-grid-react";

@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { CHART_TYPES } from "@/lib/chartTypes";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -315,9 +316,11 @@ export default function AddQueryForm({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="bar">Bar</SelectItem>
-                        <SelectItem value="line">Line</SelectItem>
-                        <SelectItem value="area">Aera</SelectItem>
+                        {CHART_TYPES.map((type) => (
+                          <SelectItem key={type.value} value={type.value} title={type.hint}>
+                            {type.label}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                     <FormDescription>Select the chart type</FormDescription>

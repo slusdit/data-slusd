@@ -1,6 +1,6 @@
 "use client";
 // Registers AG Grid Enterprise modules + licence for this grid (finding P1)
-import "@/app/components/providers/AGGridProvider";
+import "@/app/components/providers/agGridSetup";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { ColDef } from "ag-grid-community";
 import { dataGridTheme } from "@/lib/agGridTheme";

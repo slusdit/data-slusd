@@ -11,7 +11,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { format } from "sql-formatter";
 import { toast } from "sonner";
-import { CHARTTYPE } from "@prisma/client";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -44,8 +43,7 @@ import { Loader2 } from "lucide-react";
 import { addQuery, updateQuery } from "@/lib/formActions";
 import { editQueryFormSchema, type EditQueryFormValues } from "@/lib/querySchemas";
 import type { QueryWithCategory } from "../QueryBar";
-
-const chartTypes = Object.values(CHARTTYPE).map((t) => t.toLowerCase());
+import { chartTypeOptions } from "@/lib/chartTypes";
 
 export interface EditQueryDialogProps {
   open: boolean;
@@ -247,9 +245,9 @@ export default function EditQueryDialog({
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {chartTypes.map((type) => (
-                            <SelectItem key={type} value={type}>
-                              {type}
+                          {chartTypeOptions(query?.chartTypeKey).map((type) => (
+                            <SelectItem key={type.value} value={type.value} title={type.hint}>
+                              {type.label}
                             </SelectItem>
                           ))}
                         </SelectContent>

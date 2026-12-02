@@ -69,6 +69,7 @@ npx prisma studio       # Open Prisma Studio GUI
 - `app/components/ReportDataGrid.tsx` - The one report grid (saved reports, AI and custom query results via `AdHocResultsGrid`)
 - `lib/reportGridState.ts` - Per-report saved grid layout (AG Grid state; filters are deliberately not saved)
 - `lib/chartOptions.ts` - `buildChartOptions`, the only builder for standalone AG Charts options
+- `lib/chartTypes.ts` - The chart types a report can use (bar, line, area, pie, donut, heatmap, box plot); `Query.chartTypeKey` is a free string, not the Prisma `CHARTTYPE` enum
 - `lib/agGridTheme.ts` - Shared grid themes (`dataGridTheme`, `adminGridTheme`)
 - `lib/excelStyles.ts` - Excel export styles; the style ids double as cell class names
 
