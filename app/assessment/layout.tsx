@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import UnauthorizedButton from "../components/UnauthorizedButton";
 import AccessDenied from "../components/AccessDenied";
+import { userCanOpenPage } from "@/lib/pageAccess";
 
 export default async function AssessmentLayout({
     children,
@@ -10,9 +11,8 @@ export default async function AssessmentLayout({
       
   }>) {
     const session = await auth()
-    const userRoles = session?.user?.roles
-
-    if (!userRoles?.some(role => ["ASSESSMENT", "SUPERADMIN"].includes(role))) {
+    // Roles set on the admin Page access tab (default: ASSESSMENT); admins always may
+    if (!userCanOpenPage(session?.user, "assessment")) {
       return <AccessDenied />;
     }
 

@@ -10,8 +10,9 @@ import CategoryAdminGrid from "./CategoryAdminGrid";
 import RoleAdminGrid from "./RoleAdminGrid";
 import AdminSettingsPanel from "./AdminSettingsPanel";
 import AuditLogPanel, { AuditEntry } from "./AuditLogPanel";
+import PageAccessMatrix from "./PageAccessMatrix";
 import { QueryWithCategory } from "./QueryBar";
-import { Users, Database, Sparkles, Settings, Tags, ScrollText, Shield } from "lucide-react";
+import { Users, Database, Sparkles, Settings, Tags, ScrollText, Shield, DoorOpen } from "lucide-react";
 import { Session } from "next-auth";
 import type { RoleRow } from "@/lib/roles";
 import { countByCategoryId } from "@/lib/reportAccess";
@@ -40,9 +41,11 @@ type AdminTabsProps = {
   permissions?: AdminPermissions;
   settingsData?: SettingsData;
   auditEntries?: AuditEntry[];
+  /** the roles in force for each gated page (super admins only) */
+  pageRoles?: Record<string, string[]>;
 };
 
-const TAB_IDS = ["users", "roles", "queries", "categories", "fragments", "settings", "audit"] as const;
+const TAB_IDS = ["users", "roles", "pages", "queries", "categories", "fragments", "settings", "audit"] as const;
 type TabId = (typeof TAB_IDS)[number];
 
 // The tabs in the order shown, under three headings so seven tabs read as three jobs.
@@ -52,6 +55,7 @@ const TAB_GROUPS: { label: string; tabs: { id: TabId; label: string; icon: typeo
     tabs: [
       { id: "users", label: "Users", icon: Users },
       { id: "roles", label: "Roles", icon: Shield },
+      { id: "pages", label: "Page access", icon: DoorOpen },
     ],
   },
   {
@@ -83,6 +87,7 @@ export default function AdminTabs({
   permissions,
   settingsData,
   auditEntries = [],
+  pageRoles,
 }: AdminTabsProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -108,6 +113,7 @@ export default function AdminTabs({
   const visibleTabs: TabId[] = [
     canSeeUsersTab && "users",
     canSeeRolesTab && "roles",
+    canSeeRolesTab && pageRoles && "pages",
     canSeeQueryTabs && "queries",
     canSeeQueryTabs && "categories",
     canSeeQueryTabs && "fragments",
@@ -207,6 +213,12 @@ export default function AdminTabs({
             userId={(session.user as any).id}
             onUpdateDefaultYear={settingsData.onUpdateDefaultYear}
           />
+        </TabsContent>
+      )}
+
+      {canSeeRolesTab && pageRoles && (
+        <TabsContent value="pages">
+          <PageAccessMatrix roles={roles} pageRoles={pageRoles} />
         </TabsContent>
       )}
 

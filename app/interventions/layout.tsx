@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import UnauthorizedButton from "../components/UnauthorizedButton";
 import AccessDenied from "../components/AccessDenied";
+import { userCanOpenPage } from "@/lib/pageAccess";
 
 export const metadata = { title: "Interventions" };
 
@@ -12,13 +13,8 @@ export default async function InterventionsLayout({
 
   }>) {
     const session = await auth()
-    const userRoles = session?.user?.roles
-
-    if (!userRoles?.some(role => [
-        "INTERVENTIONS",
-        "SUPERADMIN",
-        "PRINCIPAL",
-    ].includes(role))) {
+    // Roles set on the admin Page access tab (default: INTERVENTIONS); admins always may
+    if (!userCanOpenPage(session?.user, "interventions")) {
       return <AccessDenied />;
     }
 

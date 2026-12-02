@@ -5,6 +5,7 @@
 // never grants access to it.
 import { userCanAccessAI, userCanUploadIep, userCanUploadRfep, type AuthzUser } from "./authorization";
 import { userIsClassroomScoped } from "./dataScope";
+import { userCanOpenPage } from "./pageAccess";
 
 export type NavPage = {
   key: string;
@@ -26,7 +27,7 @@ const PAGES: (NavPage & { allowed: (user: AuthzUser) => boolean })[] = [
     description: "A to F grades by school, teacher and course",
     keywords: ["grades", "marks", "teachers"],
     // app/gradedistribution/layout.tsx
-    allowed: (user) => !userIsClassroomScoped(user) && hasAnyRole(user, ["GRADEDISTRIBUTION", "SUPERADMIN", "PRINCIPAL"]),
+    allowed: (user) => !userIsClassroomScoped(user) && userCanOpenPage(user, "gradedistribution"),
   },
   {
     key: "interventions",
@@ -34,7 +35,7 @@ const PAGES: (NavPage & { allowed: (user: AuthzUser) => boolean })[] = [
     title: "Interventions",
     description: "Student intervention tracking",
     // app/interventions/layout.tsx
-    allowed: (user) => hasAnyRole(user, ["INTERVENTIONS", "SUPERADMIN", "PRINCIPAL"]),
+    allowed: (user) => userCanOpenPage(user, "interventions"),
   },
   {
     key: "assessment",
@@ -43,7 +44,7 @@ const PAGES: (NavPage & { allowed: (user: AuthzUser) => boolean })[] = [
     description: "Assessment tools",
     keywords: ["tests"],
     // app/assessment/layout.tsx
-    allowed: (user) => hasAnyRole(user, ["ASSESSMENT", "SUPERADMIN"]),
+    allowed: (user) => userCanOpenPage(user, "assessment"),
   },
   {
     key: "iep-upload",
