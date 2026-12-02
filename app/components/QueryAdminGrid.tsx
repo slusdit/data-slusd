@@ -1,6 +1,7 @@
 "use client";
 // Registers AG Grid Enterprise modules + licence for this grid (finding P1)
 import "@/app/components/providers/agGridSetup";
+import { ADMIN_GRID_HEIGHT, ADMIN_STATUS_BAR } from "@/app/components/adminGrid";
 
 import { useRef, useState, useMemo, useCallback } from "react";
 import { AgGridReact } from "ag-grid-react";
@@ -277,7 +278,7 @@ export default function QueryAdminGrid({
         </div>
       </div>
 
-      <div className="h-[600px] w-full">
+      <div className={`${ADMIN_GRID_HEIGHT} w-full`}>
         <AgGridReact
           ref={gridRef}
           rowData={queries}
@@ -291,9 +292,7 @@ export default function QueryAdminGrid({
           selectionColumnDef={selectionColumnDef}
           onSelectionChanged={onSelectionChanged}
           getRowId={(params) => params.data.id}
-          pagination={true}
-          paginationPageSize={20}
-          paginationPageSizeSelector={[20, 50, 100]}
+          statusBar={ADMIN_STATUS_BAR}
         />
       </div>
 
