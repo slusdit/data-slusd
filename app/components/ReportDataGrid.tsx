@@ -20,7 +20,7 @@ import {
   useRef,
   useState,
 } from "react";
-import Link from "next/link";
+import { StudentLink } from "@/app/components/StudentPanel";
 import { useTheme } from "next-themes";
 import { AgGridReact } from "ag-grid-react";
 import { multiRowSelection, selectionColumnDef } from "@/lib/agGridSelection";
@@ -49,7 +49,7 @@ export function formatNumberCell(value: unknown, percent: boolean): string {
   return Number.isInteger(n) ? n.toLocaleString() : n.toLocaleString(undefined, { maximumFractionDigits: 2 });
 }
 
-/** Links an `id` column to the student page when the row carries a school code. */
+/** Links an `id` column to the student (side panel, or page) when the row carries a school code. */
 const IdCellRenderer = (props: any) => {
   const sc = props.data?.sc || props.data?.SC || "";
   const value = props.value || "";
@@ -63,9 +63,8 @@ const IdCellRenderer = (props: any) => {
   if (!sc) return <div>{value}</div>;
 
   return (
-    <Link href={`/${sc}/student/${value}`} className="text-blue-500 hover:text-blue-700 hover:underline">
-      {value}
-    </Link>
+    // a plain click opens the student side panel; the link itself goes to the student page
+    <StudentLink sc={sc} id={value} />
   );
 };
 

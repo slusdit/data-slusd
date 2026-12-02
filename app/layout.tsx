@@ -11,6 +11,7 @@ import {
   TooltipProvider,
 } from "@/components/ui/tooltip"
 import EmulationBanner from "./components/EmulationBanner";
+import StudentPanelHost from "./components/StudentPanel";
 
 const fontSans = FontSans({
   subsets: ["latin"],
@@ -71,6 +72,8 @@ export default async function RootLayout({
                 </div>
               </main>
           </TooltipProvider>
+              {/* opened by student links in report grids (StudentLink) */}
+              {session && <StudentPanelHost />}
           <Toaster richColors />
         </ThemeProvider>
       </body>
