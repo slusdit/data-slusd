@@ -68,6 +68,7 @@ npx prisma studio       # Open Prisma Studio GUI
 - `lib/llm-client.ts` - LLM integration for query generation
 - `app/components/ReportDataGrid.tsx` - The one report grid (saved reports, AI and custom query results via `AdHocResultsGrid`)
 - `lib/reportGridState.ts` - Per-report saved grid layout (AG Grid state; filters are deliberately not saved)
+- `lib/reportViews.ts` / `app/components/ReportViewsMenu.tsx` - Saved report views: a user's own named arrangements of a report (layout plus filters, tab and chart type), one optionally the default the report opens in; stored per user in `ReportView` through `lib/actions/reportViews.ts` (own rows only, report access re-checked, refused while emulating)
 - `lib/chartOptions.ts` - `buildChartOptions`, the only builder for standalone AG Charts options
 - `lib/chartTypes.ts` - The chart types a report can use (bar, line, area, pie, donut, heatmap, box plot); `Query.chartTypeKey` is a free string, not the Prisma `CHARTTYPE` enum
 - `lib/agGridTheme.ts` - Shared grid themes (`dataGridTheme`, `adminGridTheme`)

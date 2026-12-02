@@ -4,6 +4,7 @@ import { runQueryWithMeta, formatQueryErrorForUser } from "@/lib/aeries";
 import { userCanRunQuery } from "@/lib/authorization";
 import { getReportCatalogueFor } from "@/lib/reportCatalogue";
 import { parseTotalColumns } from "@/lib/reportTotals";
+import { getReportViews } from "@/lib/reportViewsQuery";
 import prisma from "@/lib/db";
 import { notFound, redirect } from "next/navigation";
 import QueryPageClient from "./QueryPageClient";
@@ -73,6 +74,12 @@ export default async function Page({ params }: PageProps) {
     redirect(`/query/${encodeURIComponent(canonicalCategory)}/${result.id}`);
   }
 
+  // The user's own saved views of this report start loading while the report runs
+  const viewsPromise = getReportViews(user.id, result.id).catch((error) => {
+    console.error("Loading saved report views failed:", error);
+    return [];
+  });
+
   // Execute query and get data
   let data: any[] = [];
   let truncated = false;
@@ -119,6 +126,7 @@ export default async function Page({ params }: PageProps) {
       truncated={truncated}
       totalSpecs={totalSpecs}
       urlCategory={urlCategory}
+      views={await viewsPromise}
       categories={catalogue.categories}
       allQueries={catalogue.queries}
     />

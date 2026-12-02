@@ -106,6 +106,8 @@ import PageHeader from "@/app/components/PageHeader";
 import EmptyState from "@/app/components/EmptyState";
 import ReportCardList from "@/app/components/ReportCardList";
 import { useIsMobile } from "@/lib/useIsMobile";
+import ReportViewsMenu from "@/app/components/ReportViewsMenu";
+import { buildViewState, type ReportViewRow, type SavedViewState } from "@/lib/reportViews";
 
 interface Category {
   id: string;
@@ -153,6 +155,8 @@ interface QueryPageClientProps {
   truncated?: boolean;
   /** parsed Query.totalColumns; empty = no footer */
   totalSpecs?: TotalSpec[];
+  /** the signed-in user's saved views of this report, default first */
+  views?: ReportViewRow[];
 }
 
 // Quick stats interface
@@ -176,6 +180,8 @@ const CHART_TYPE_ICONS: Record<string, typeof BarChart> = {
   "box-plot": ChartCandlestick,
 };
 
+const NO_VIEWS: ReportViewRow[] = [];
+
 export default function QueryPageClient({
   query,
   data,
@@ -185,6 +191,7 @@ export default function QueryPageClient({
   urlCategory,
   truncated = false,
   totalSpecs = [],
+  views: initialViews = NO_VIEWS,
 }: QueryPageClientProps) {
   const router = useRouter();
   const { resolvedTheme } = useTheme();
@@ -323,8 +330,15 @@ export default function QueryPageClient({
     );
   }, [gridApi, query.name, selectedRows.length]);
 
+  // ---- saved views (lib/reportViews): the user's own named arrangements of this report
+  const [views, setViews] = useState<ReportViewRow[]>(initialViews);
+  const [activeViewId, setActiveViewId] = useState<string | null>(null);
+  // the default view is applied once, when the grid first appears
+  const defaultViewApplied = useRef(false);
+
   const resetLayout = useCallback(() => {
     gridRef.current?.resetLayout();
+    setActiveViewId(null);
     toast.success("Layout reset");
   }, []);
 
@@ -350,7 +364,37 @@ export default function QueryPageClient({
   const gridRef = useRef<ReportDataGridHandle>(null);
   // Only one of the Both / Chart tabs is mounted at a time, so one ref covers both.
   const chartRef = useRef<AgChartInstance>(null);
-  const handleGridReady = useCallback((api: GridApi) => setGridApi(api), []);
+  const showView = useCallback(
+    (view: { id: string; name: string; state: SavedViewState }, announce: boolean) => {
+      if (!gridRef.current?.applyView(view.state)) {
+        if (announce) toast.info("Switch to Table to use a view");
+        return;
+      }
+      if (query.chart && view.state.tab) changeTab(view.state.tab);
+      if (query.chart && view.state.chartType) changeChartType(view.state.chartType);
+      setActiveViewId(view.id);
+      if (announce) toast.success(`Showing "${view.name}"`);
+    },
+    [query.chart, changeTab, changeChartType]
+  );
+
+  const handleGridReady = useCallback(
+    (api: GridApi) => {
+      setGridApi(api);
+      if (defaultViewApplied.current) return;
+      defaultViewApplied.current = true;
+      const defaultView = initialViews.find((view) => view.isDefault);
+      // after the grid has finished setting itself up
+      if (defaultView) setTimeout(() => showView(defaultView, false), 0);
+    },
+    [initialViews, showView]
+  );
+
+  const currentViewState = useCallback((): SavedViewState | null => {
+    const source = gridRef.current?.getViewSource();
+    if (!source) return null;
+    return buildViewState(source.gridState, source.defHidden, query.chart ? { tab: activeTab, chartType } : {});
+  }, [query.chart, activeTab, chartType]);
 
   // Keep the filter chips in step with the grid's column filters
   useEffect(() => {
@@ -564,6 +608,17 @@ export default function QueryPageClient({
           </Tooltip>
 
           <FavoriteStarSwitch queryId={query.id} user={user} />
+
+          <ReportViewsMenu
+            queryId={query.id}
+            views={views}
+            onViewsChange={setViews}
+            activeViewId={activeViewId}
+            onActiveViewChange={setActiveViewId}
+            onApply={(view) => showView(view, true)}
+            getCurrentState={currentViewState}
+            readOnlyReason={user.isEmulating ? "Views cannot be changed while emulating another user." : null}
+          />
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
