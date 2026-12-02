@@ -1,4 +1,6 @@
 "use client";
+// Registers AG Grid Enterprise modules + licence for this grid
+import "@/app/components/providers/agGridSetup";
 
 /**
  * Admin Roles tab: the role catalogue. Super admins create data roles here
@@ -9,6 +11,12 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { useTheme } from "next-themes";
+import { AgGridReact, type CustomCellRendererProps } from "ag-grid-react";
+import type { ColDef } from "ag-grid-community";
+import { ADMIN_GRID_HEIGHT, ADMIN_STATUS_BAR } from "@/app/components/adminGrid";
+import { adminGridTheme } from "@/lib/agGridTheme";
+import GridSearchInput from "./GridSearchInput";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -52,6 +60,77 @@ function usageSummary(role: RoleRow): string {
   return parts.join(", ");
 }
 
+type RoleGridContext = { onEdit: (role: RoleRow) => void; onDelete: (role: RoleRow) => void };
+
+function RoleNameCell({ data }: CustomCellRendererProps<RoleRow>) {
+  if (!data) return null;
+  return (
+    <div className="flex h-full items-center gap-2 font-mono text-sm">
+      {data.role}
+      {data.isSystem && (
+        <Badge variant="outline" className="text-xs font-sans gap-1">
+          <Lock className="h-3 w-3" />
+          System
+        </Badge>
+      )}
+    </div>
+  );
+}
+
+function RoleActionsCell({ data, context }: CustomCellRendererProps<RoleRow, unknown, RoleGridContext>) {
+  if (!data) return null;
+  const usage = usageSummary(data);
+  const deletable = !data.isSystem && usage === "";
+  const deleteReason = data.isSystem
+    ? "System roles are used by the application and cannot be deleted"
+    : usage
+      ? `Still assigned to ${usage}`
+      : `Delete ${data.role}`;
+  return (
+    <div className="flex h-full items-center gap-1">
+      <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => context.onEdit(data)} aria-label={`Edit ${data.role}`}>
+        <Pencil className="h-4 w-4" />
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="h-7 w-7 p-0"
+        onClick={() => context.onDelete(data)}
+        disabled={!deletable}
+        title={deleteReason}
+        aria-label={deleteReason}
+      >
+        <Trash2 className={`h-4 w-4 ${deletable ? "text-destructive" : ""}`} />
+      </Button>
+    </div>
+  );
+}
+
+const COLUMN_DEFS: ColDef<RoleRow>[] = [
+  { headerName: "Role", field: "role", width: 260, filter: "agTextColumnFilter", floatingFilter: true, cellRenderer: RoleNameCell, sort: "asc" },
+  { headerName: "Label", field: "label", width: 220, filter: "agTextColumnFilter", floatingFilter: true },
+  {
+    headerName: "Description",
+    field: "description",
+    flex: 1,
+    minWidth: 300,
+    filter: "agTextColumnFilter",
+    floatingFilter: true,
+    tooltipField: "description",
+  },
+  {
+    headerName: "In use by",
+    colId: "usage",
+    width: 260,
+    valueGetter: (params) => (params.data ? usageSummary(params.data) || "Nobody yet" : ""),
+    filter: "agTextColumnFilter",
+    floatingFilter: true,
+  },
+  { headerName: "Actions", colId: "actions", width: 110, sortable: false, filter: false, cellRenderer: RoleActionsCell },
+];
+
+const DEFAULT_COL_DEF: ColDef<RoleRow> = { resizable: true, sortable: true };
+
 export default function RoleAdminGrid({ roles: initialRoles }: RoleAdminGridProps) {
   const router = useRouter();
   const [roles, setRoles] = useState<RoleRow[]>(initialRoles);
@@ -60,6 +139,8 @@ export default function RoleAdminGrid({ roles: initialRoles }: RoleAdminGridProp
   const [deleting, setDeleting] = useState<RoleRow | null>(null);
   const [form, setForm] = useState<FormData>(emptyForm);
   const [pending, setPending] = useState(false);
+  const [quickFilter, setQuickFilter] = useState("");
+  const { resolvedTheme } = useTheme();
 
   // The page re-fetches after each change (router.refresh) so the Users and
   // Categories tabs see new roles; adopt the fresh list when it arrives.
@@ -82,6 +163,8 @@ export default function RoleAdminGrid({ roles: initialRoles }: RoleAdminGridProp
     setForm({ role: role.role, label: role.label, description: role.description ?? "", startPage: role.startPage ?? "" });
     setEditing(role);
   };
+
+  const gridContext: RoleGridContext = { onEdit: openEdit, onDelete: setDeleting };
 
   const handleCreate = async () => {
     if (!nameValid || nameTaken) return;
@@ -201,7 +284,7 @@ export default function RoleAdminGrid({ roles: initialRoles }: RoleAdminGridProp
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-between items-center">
+      <div className="flex justify-between items-center gap-4">
         <div>
           <h2 className="text-xl font-semibold">Roles ({roles.length})</h2>
           <p className="text-sm text-muted-foreground">
@@ -209,79 +292,26 @@ export default function RoleAdminGrid({ roles: initialRoles }: RoleAdminGridProp
             anyone who has no Aeries account, such as board members.
           </p>
         </div>
-        <Button onClick={openAdd} size="sm">
+        <GridSearchInput value={quickFilter} onChange={setQuickFilter} placeholder="Search roles..." />
+        <Button onClick={openAdd}>
           <Plus className="h-4 w-4 mr-2" />
           Add Role
         </Button>
       </div>
 
-      <div className="border rounded-lg overflow-x-auto">
-        <table className="w-full">
-          <thead>
-            <tr className="border-b bg-muted/50">
-              <th className="text-left p-3 font-medium">Role</th>
-              <th className="text-left p-3 font-medium">Label</th>
-              <th className="text-left p-3 font-medium">Description</th>
-              <th className="text-left p-3 font-medium">In use by</th>
-              <th className="text-right p-3 font-medium w-24">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {roles.map((role) => {
-              const usage = usageSummary(role);
-              const deletable = !role.isSystem && usage === "";
-              const deleteReason = role.isSystem
-                ? "System roles are used by the application and cannot be deleted"
-                : usage
-                  ? `Still assigned to ${usage}`
-                  : `Delete ${role.role}`;
-              return (
-                <tr key={role.id} className="border-b hover:bg-muted/30 align-top">
-                  <td className="p-3 font-mono text-sm whitespace-nowrap">
-                    <div className="flex items-center gap-2">
-                      {role.role}
-                      {role.isSystem && (
-                        <Badge variant="outline" className="text-xs font-sans gap-1">
-                          <Lock className="h-3 w-3" />
-                          System
-                        </Badge>
-                      )}
-                    </div>
-                  </td>
-                  <td className="p-3">{role.label || <span className="text-muted-foreground">None</span>}</td>
-                  <td className="p-3 text-sm text-muted-foreground max-w-md">{role.description}</td>
-                  <td className="p-3 text-sm whitespace-nowrap">
-                    {usage || <span className="text-muted-foreground">Nobody yet</span>}
-                  </td>
-                  <td className="p-3 text-right">
-                    <div className="flex justify-end gap-1">
-                      <Button variant="ghost" size="icon" onClick={() => openEdit(role)} aria-label={`Edit ${role.role}`}>
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => setDeleting(role)}
-                        disabled={!deletable}
-                        title={deleteReason}
-                        aria-label={deleteReason}
-                      >
-                        <Trash2 className={`h-4 w-4 ${deletable ? "text-destructive" : ""}`} />
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-            {roles.length === 0 && (
-              <tr>
-                <td colSpan={5} className="p-6 text-center text-muted-foreground">
-                  No roles yet.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+      <div className={`${ADMIN_GRID_HEIGHT} w-full`}>
+        <AgGridReact<RoleRow>
+          rowData={roles}
+          columnDefs={COLUMN_DEFS}
+          defaultColDef={DEFAULT_COL_DEF}
+          context={gridContext}
+          theme={adminGridTheme(resolvedTheme)}
+          quickFilterText={quickFilter}
+          animateRows={true}
+          getRowId={(params) => params.data.id}
+          statusBar={ADMIN_STATUS_BAR}
+          overlayNoRowsTemplate="No roles yet."
+        />
       </div>
 
       {/* Add */}

@@ -1,8 +1,16 @@
 "use client";
+// Registers AG Grid Enterprise modules + licence for this grid
+import "@/app/components/providers/agGridSetup";
 
 import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { useTheme } from "next-themes";
+import { AgGridReact, type CustomCellRendererProps } from "ag-grid-react";
+import type { ColDef } from "ag-grid-community";
+import { ADMIN_GRID_HEIGHT, ADMIN_STATUS_BAR } from "@/app/components/adminGrid";
+import { adminGridTheme } from "@/lib/agGridTheme";
+import GridSearchInput from "./GridSearchInput";
 import {
   addQueryCategory,
   updateQueryCategory,
@@ -68,6 +76,62 @@ const emptyForm: FormData = {
   roleIds: [],
 };
 
+type CategoryGridContext = { onEdit: (category: Category) => void; onDelete: (category: Category) => void };
+
+function CategoryRolesCell({ data }: CustomCellRendererProps<Category>) {
+  if (!data) return null;
+  return (
+    <div className="flex h-full items-center gap-1 overflow-hidden">
+      {data.roles.length > 0 ? (
+        data.roles.map((role) => (
+          <Badge key={role.id} variant="secondary" className="text-xs shrink-0">
+            {role.role}
+          </Badge>
+        ))
+      ) : (
+        <span className="text-xs text-muted-foreground">All users</span>
+      )}
+    </div>
+  );
+}
+
+function CategoryActionsCell({ data, context }: CustomCellRendererProps<Category, unknown, CategoryGridContext>) {
+  if (!data) return null;
+  return (
+    <div className="flex h-full items-center gap-1">
+      <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => context.onEdit(data)} aria-label={`Edit ${data.label}`}>
+        <Pencil className="h-4 w-4" />
+      </Button>
+      <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => context.onDelete(data)} aria-label={`Delete ${data.label}`}>
+        <Trash2 className="h-4 w-4 text-destructive" />
+      </Button>
+    </div>
+  );
+}
+
+/** The roles as text, for search, filtering, sorting and the tooltip. */
+const rolesText = (category: Category) => (category.roles.length > 0 ? category.roles.map((role) => role.role).join(", ") : "All users");
+
+const COLUMN_DEFS: ColDef<Category>[] = [
+  { headerName: "Label", field: "label", width: 260, filter: "agTextColumnFilter", floatingFilter: true },
+  { headerName: "Value", field: "value", width: 240, filter: "agTextColumnFilter", floatingFilter: true },
+  { headerName: "Sort", field: "sort", width: 110, filter: "agNumberColumnFilter", floatingFilter: true, sort: "asc" },
+  {
+    headerName: "Roles",
+    colId: "roles",
+    flex: 1,
+    minWidth: 300,
+    valueGetter: (params) => (params.data ? rolesText(params.data) : ""),
+    tooltipValueGetter: (params) => (params.data ? rolesText(params.data) : ""),
+    filter: "agTextColumnFilter",
+    floatingFilter: true,
+    cellRenderer: CategoryRolesCell,
+  },
+  { headerName: "Actions", colId: "actions", width: 110, sortable: false, filter: false, cellRenderer: CategoryActionsCell },
+];
+
+const DEFAULT_COL_DEF: ColDef<Category> = { resizable: true, sortable: true };
+
 export default function CategoryAdminGrid({
   categories: initialCategories,
   roles,
@@ -79,6 +143,8 @@ export default function CategoryAdminGrid({
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
   const [formData, setFormData] = useState<FormData>(emptyForm);
   const [isLoading, setIsLoading] = useState(false);
+  const [quickFilter, setQuickFilter] = useState("");
+  const { resolvedTheme } = useTheme();
 
   const roleItems = useMemo(() => {
     const uniqueRoles = new Map<string, { id: string; label: string }>();
@@ -177,10 +243,9 @@ export default function CategoryAdminGrid({
     }
   };
 
-  const getRoleName = (roleId: string) => {
-    const role = roles.find((r) => r.id === roleId);
-    return role?.role || roleId;
-  };
+  // handlers for the grid's action buttons, passed through the grid context so the
+  // column definitions can stay constant
+  const gridContext: CategoryGridContext = { onEdit: handleEdit, onDelete: handleDelete };
 
   const categoryFormFields = (
     <div className="space-y-4">
@@ -232,75 +297,28 @@ export default function CategoryAdminGrid({
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <h2 className="text-xl font-semibold">Query Categories</h2>
-        <Button onClick={handleAdd} size="sm">
+      <div className="flex justify-between items-center gap-4">
+        <h2 className="text-xl font-semibold">Query Categories ({categories.length})</h2>
+        <GridSearchInput value={quickFilter} onChange={setQuickFilter} placeholder="Search categories..." />
+        <Button onClick={handleAdd}>
           <Plus className="h-4 w-4 mr-2" />
           Add Category
         </Button>
       </div>
 
-      <div className="border rounded-lg">
-        <table className="w-full">
-          <thead>
-            <tr className="border-b bg-muted/50">
-              <th className="text-left p-3 font-medium">Label</th>
-              <th className="text-left p-3 font-medium">Value</th>
-              <th className="text-left p-3 font-medium w-16">Sort</th>
-              <th className="text-left p-3 font-medium">Roles</th>
-              <th className="text-right p-3 font-medium w-24">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {categories.map((category) => (
-              <tr key={category.id} className="border-b hover:bg-muted/30">
-                <td className="p-3 font-medium">{category.label}</td>
-                <td className="p-3 text-muted-foreground">{category.value}</td>
-                <td className="p-3">{category.sort}</td>
-                <td className="p-3">
-                  <div className="flex flex-wrap gap-1">
-                    {category.roles.length > 0 ? (
-                      category.roles.map((role) => (
-                        <Badge key={role.id} variant="secondary" className="text-xs">
-                          {role.role}
-                        </Badge>
-                      ))
-                    ) : (
-                      <span className="text-xs text-muted-foreground">All users</span>
-                    )}
-                  </div>
-                </td>
-                <td className="p-3 text-right">
-                  <div className="flex justify-end gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleEdit(category)}
-                      aria-label={`Edit ${category.label}`}
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleDelete(category)}
-                      aria-label={`Delete ${category.label}`}
-                    >
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-            {categories.length === 0 && (
-              <tr>
-                <td colSpan={5} className="p-6 text-center text-muted-foreground">
-                  No categories yet. Click &quot;Add Category&quot; to create one.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+      <div className={`${ADMIN_GRID_HEIGHT} w-full`}>
+        <AgGridReact<Category>
+          rowData={categories}
+          columnDefs={COLUMN_DEFS}
+          defaultColDef={DEFAULT_COL_DEF}
+          context={gridContext}
+          theme={adminGridTheme(resolvedTheme)}
+          quickFilterText={quickFilter}
+          animateRows={true}
+          getRowId={(params) => params.data.id}
+          statusBar={ADMIN_STATUS_BAR}
+          overlayNoRowsTemplate='No categories yet. Click "Add Category" to create one.'
+        />
       </div>
 
       {/* Edit Dialog */}
