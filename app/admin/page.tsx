@@ -73,6 +73,7 @@ export default async function AdminPage() {
           name: true,
           description: true,
           publicQuery: true,
+          districtWide: true,
           roles: { select: { role: true } },
           createdBy: true,
           query: true,
@@ -115,6 +116,7 @@ export default async function AdminPage() {
           addedSchools: true,
           blockedRoles: true,
           addedRoles: true,
+          caseloadStudents: true,
           UserRole: {
             select: {
               role: {

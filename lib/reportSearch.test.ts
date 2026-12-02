@@ -56,8 +56,9 @@ describe("searchReports", () => {
 describe("search only sees what the user may open", () => {
   // The catalogue filter (lib/reportCatalogue) keeps a report when userCanRunQuery says
   // so; search then runs over what is left.
-  const restricted = { id: "r", name: "SPED Caseload", description: "IEP dates", publicQuery: false, roles: [{ role: "SPED" }], category: null };
-  const open = { id: "o", name: "Staff Directory", description: "SPED and general staff", publicQuery: true, roles: [], category: null };
+  const query = "select * from STU where SC = @@asc";
+  const restricted = { id: "r", name: "SPED Caseload", description: "IEP dates", query, publicQuery: false, roles: [{ role: "SPED" }], category: null };
+  const open = { id: "o", name: "Staff Directory", description: "SPED and general staff", query, publicQuery: true, roles: [], category: null };
   const all = [restricted, open];
   const visibleTo = (user: { roles: string[]; admin?: boolean }) => all.filter((report) => userCanRunQuery(user, report));
 

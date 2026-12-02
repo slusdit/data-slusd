@@ -7,11 +7,15 @@ import { getAllSchools, syncTeacherClasses } from "./lib/signinSync";
 import { Class, Query, SchoolInfo, User } from "@prisma/client";
 import { AeriesSimpleTeacher, getAeriesStaff } from "./lib/aeries";
 import { calculateCurrentSchoolYear } from "./lib/schoolYear";
+import { resolveUserDataScope, type UserDataScope } from "./lib/dataScope";
+import { roleDataScopes } from "./lib/roleScopes";
 
 
 export interface SessionUser extends User {
   schools?: string[];
   roles?: string[];
+  /** "school" or "classroom", from the user's roles (lib/dataScope.ts) */
+  dataScope?: UserDataScope;
   classes?: Class[];
   primaryRole: string;
   favorites: Query[];
@@ -203,6 +207,7 @@ const nextAuth = NextAuth({
           addedSchools: true,
           blockedRoles: true,
           addedRoles: true,
+            caseloadStudents: true,
         },
       });
 
@@ -243,6 +248,7 @@ const nextAuth = NextAuth({
             addedSchools: true,
             blockedRoles: true,
             addedRoles: true,
+            caseloadStudents: true,
           },
         });
 
@@ -283,6 +289,9 @@ const nextAuth = NextAuth({
       }
       const roles = applyRoleOverrides(baseRoles, effectiveUser.blockedRoles, effectiveUser.addedRoles);
 
+      // How much student data those roles give (lib/dataScope.ts): the widest any of them states.
+      const dataScope = resolveUserDataScope(await roleDataScopes(roles));
+
       session.user = {
         ...session.user,
         ...(effectiveUser as SessionUser),
@@ -294,6 +303,7 @@ const nextAuth = NextAuth({
         psl: effectiveUser.psl,
         favorites: effectiveUser.favorites || [],
         roles,
+        dataScope,
         classes: effectiveUser.UserClass.map((userClass) => userClass.class) || [],
         // Emulation info
         isEmulating,

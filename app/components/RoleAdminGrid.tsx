@@ -35,6 +35,7 @@ import ConfirmDeleteDialog from "./ConfirmDeleteDialog";
 import { createRole, updateRole, deleteRole } from "@/lib/actions/roles";
 import { isValidRoleName, normalizeRoleName, type RoleRow } from "@/lib/roles";
 import { START_PAGE_OPTIONS } from "@/lib/navPages";
+import { ROLE_DATA_SCOPES, ROLE_DATA_SCOPE_LABELS, normalizeRoleDataScope } from "@/lib/dataScope";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 type RoleAdminGridProps = {
@@ -47,9 +48,11 @@ type FormData = {
   description: string;
   /** nav page key, or "" for home */
   startPage: string;
+  /** "inherit", "school" or "classroom" */
+  dataScope: string;
 };
 
-const emptyForm: FormData = { role: "", label: "", description: "", startPage: "" };
+const emptyForm: FormData = { role: "", label: "", description: "", startPage: "", dataScope: "inherit" };
 
 function usageSummary(role: RoleRow): string {
   const parts: string[] = [];
@@ -126,6 +129,15 @@ const COLUMN_DEFS: ColDef<RoleRow>[] = [
     filter: "agTextColumnFilter",
     floatingFilter: true,
   },
+  {
+    headerName: "Student data",
+    colId: "dataScope",
+    width: 190,
+    valueGetter: (params) => (params.data ? ROLE_DATA_SCOPE_LABELS[normalizeRoleDataScope(params.data.dataScope)] : ""),
+    cellClass: (params) => (params.data?.dataScope === "inherit" ? "text-muted-foreground" : ""),
+    filter: true,
+    floatingFilter: true,
+  },
   { headerName: "Actions", colId: "actions", width: 110, sortable: false, filter: false, cellRenderer: RoleActionsCell },
 ];
 
@@ -160,7 +172,7 @@ export default function RoleAdminGrid({ roles: initialRoles }: RoleAdminGridProp
   };
 
   const openEdit = (role: RoleRow) => {
-    setForm({ role: role.role, label: role.label, description: role.description ?? "", startPage: role.startPage ?? "" });
+    setForm({ role: role.role, label: role.label, description: role.description ?? "", startPage: role.startPage ?? "", dataScope: role.dataScope });
     setEditing(role);
   };
 
@@ -196,6 +208,7 @@ export default function RoleAdminGrid({ roles: initialRoles }: RoleAdminGridProp
         label: form.label,
         description: form.description,
         startPage: form.startPage || null,
+        dataScope: form.dataScope,
       });
       if (!result.ok) {
         toast.error(result.error);
@@ -256,6 +269,29 @@ export default function RoleAdminGrid({ roles: initialRoles }: RoleAdminGridProp
         />
       </div>
     </>
+  );
+
+  const dataScopeField = (
+    <div className="space-y-2">
+      <Label htmlFor="role-data-scope">Student data</Label>
+      <Select value={form.dataScope} onValueChange={(value) => setForm({ ...form, dataScope: value })}>
+        <SelectTrigger id="role-data-scope">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {ROLE_DATA_SCOPES.map((scope) => (
+            <SelectItem key={scope} value={scope}>
+              {ROLE_DATA_SCOPE_LABELS[scope]}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <p className="text-xs text-muted-foreground">
+        Own students only: people with this role see just the students rostered in their classes and on their
+        caseload. Whole school: every student at their schools. No effect: the role says nothing (use it for feature
+        roles). A person gets the widest setting among their roles; with none set they see their whole school.
+      </p>
+    </div>
   );
 
   // Edit only: a new role has nobody in it yet
@@ -374,6 +410,7 @@ export default function RoleAdminGrid({ roles: initialRoles }: RoleAdminGridProp
           <div className="space-y-4">
             {labelAndDescriptionFields}
             {startPageField}
+            {dataScopeField}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditing(null)}>

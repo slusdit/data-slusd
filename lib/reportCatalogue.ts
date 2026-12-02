@@ -30,6 +30,10 @@ const loadCatalogue = unstable_cache(
           description: true,
           chart: true,
           publicQuery: true,
+          // the SQL and the district-wide mark decide whether a user's scope allows the report;
+          // neither leaves the server (getReportCatalogueFor strips them)
+          query: true,
+          districtWide: true,
           roles: { select: { role: true } },
           category: {
             select: {
@@ -45,8 +49,8 @@ const loadCatalogue = unstable_cache(
     ]);
     return { categories, queries };
   },
-  // v2: reports carry `chart`; a new key so an entry cached before that is not reused
-  ["report-catalogue-v2"],
+  // v3: reports carry their SQL and district-wide mark; a new key so an older entry is not reused
+  ["report-catalogue-v3"],
   { tags: [REPORT_CATALOGUE_TAG], revalidate: 3600 }
 );
 

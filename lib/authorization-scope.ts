@@ -6,6 +6,7 @@
  * have a single import.
  */
 import { AuthzUser, userIsAdmin } from "./authorization";
+import { reportScopeAllows, userIsClassroomScoped } from "./dataScope";
 
 /** AuthzUser plus the school picker value carried on the session. */
 export type ScopedUser =
@@ -49,6 +50,9 @@ export type RunnableQuery = {
   publicQuery?: boolean | null;
   roles?: ReadonlyArray<{ role: string }> | null;
   category?: { roles?: ReadonlyArray<{ role: string }> | null } | null;
+  /** the report's SQL: what it is limited by is read from its placeholders */
+  query?: string | null;
+  districtWide?: boolean | null;
 };
 
 /** Roles that grant access to a report: its own roles plus its category's. */
@@ -60,10 +64,14 @@ export function queryRequiredRoles(query: RunnableQuery): string[] {
 }
 
 /**
- * Whether the user may run a saved report. Admins always may; public reports
- * are open to any signed-in user; otherwise the user needs one of the roles on
- * the report or its category. A report with no roles anywhere stays open to
- * every signed-in user (legacy behaviour, so existing reports keep working).
+ * Whether the user may run a saved report. Admins always may. Anyone else needs both:
+ *
+ * - a role: public reports are open to any signed-in user; otherwise one of the roles
+ *   on the report or its category (a report with no roles anywhere stays open to every
+ *   signed-in user, legacy behaviour);
+ * - a limit: the report's SQL must be limited to what this user may see, by school or,
+ *   for a classroom-level user, to their own students (lib/dataScope reportScopeAllows).
+ *   A report loaded without its SQL counts as not limited.
  */
 export function userCanRunQuery(
   user: AuthzUser,
@@ -71,6 +79,7 @@ export function userCanRunQuery(
 ): boolean {
   if (!user || !query) return false;
   if (userIsAdmin(user)) return true;
+  if (!reportScopeAllows(user, query)) return false;
   if (query.publicQuery) return true;
   const required = queryRequiredRoles(query);
   if (required.length === 0) return true;
@@ -95,6 +104,8 @@ export function userCanSeeCategory(
 export function userCanAccessAI(user: AuthzUser): boolean {
   if (!user) return false;
   if (userIsAdmin(user)) return true;
+  // these builders limit by school only, which is wider than a classroom-level user may see
+  if (userIsClassroomScoped(user)) return false;
   return (user.roles ?? []).includes("AIQUERY");
 }
 

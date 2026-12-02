@@ -230,7 +230,13 @@ export default function AddQueryForm({
                   SQL Query
                   <small>
                     <br />
-                    `@@asc` - User&apos;s current active school
+                    `@@asc` - the user&apos;s current school (limits the report by school)
+                    <br />
+                    `@@mystudents(s.ID)` - for teachers, only their own students (a permanent ID column)
+                    <br />
+                    `@@myclasses(m.SC, m.TN)` - for teachers, only their own classes
+                    <br />
+                    A report with none of these runs for admins only, unless it is marked district-wide.
                   </small>
                 </FormDescription>
                 <FormMessage />

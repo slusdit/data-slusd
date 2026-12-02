@@ -11,6 +11,8 @@ import { recordAudit } from "@/lib/auditLog";
 import { getRoleRow, roleSelect, toRoleRow } from "@/lib/roleRecords";
 import { isValidRoleName, normalizeRoleName, type RoleRow } from "@/lib/roles";
 import { START_PAGE_OPTIONS } from "@/lib/navPages";
+import { ROLE_DATA_SCOPES, type RoleDataScope } from "@/lib/dataScope";
+import { clearRoleScopeCache } from "@/lib/roleScopes";
 
 export type RoleActionResult = { ok: true; role: RoleRow } | { ok: false; error: string };
 export type RoleDeleteResult = { ok: true } | { ok: false; error: string };
@@ -58,6 +60,8 @@ export async function updateRole(input: {
   description?: string;
   /** nav page key, or "" / null for home; left as it is when omitted */
   startPage?: string | null;
+  /** how much student data the role gives; left as it is when omitted */
+  dataScope?: string;
 }): Promise<RoleActionResult> {
   const actor = await requireAdmin();
   const before = await getRoleRow(input.id);
@@ -74,10 +78,18 @@ export async function updateRole(input: {
       return { ok: false, error: "That start page is not one of the site's pages." };
     }
   }
+  let dataScope = before.dataScope;
+  if (input.dataScope !== undefined) {
+    if (!(ROLE_DATA_SCOPES as readonly string[]).includes(input.dataScope)) {
+      return { ok: false, error: "That is not one of the student data settings." };
+    }
+    dataScope = input.dataScope as RoleDataScope;
+  }
+
 
   const updated = await prisma.role.update({
     where: { id: input.id },
-    data: { label, description, startPage },
+    data: { label, description, startPage, dataScope },
     select: roleSelect,
   });
   await recordAudit({
@@ -85,9 +97,11 @@ export async function updateRole(input: {
     action: "role.update",
     entity: "Role",
     entityId: input.id,
-    before: { role: before.role, label: before.label, description: before.description, startPage: before.startPage },
-    after: { role: before.role, label, description, startPage },
+    before: { role: before.role, label: before.label, description: before.description, startPage: before.startPage, dataScope: before.dataScope },
+    after: { role: before.role, label, description, startPage, dataScope },
   });
+  // sessions read role scopes through a short-lived cache
+  clearRoleScopeCache();
   return { ok: true, role: toRoleRow(updated) };
 }
 

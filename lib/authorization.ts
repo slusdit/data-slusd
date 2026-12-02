@@ -20,6 +20,8 @@ export type AuthzUser =
       queryEdit?: boolean | null;
       roles?: readonly string[] | null;
       schools?: readonly string[] | null;
+      /** "school" (default) or "classroom": set on the session from the user's roles (lib/dataScope.ts) */
+      dataScope?: string | null;
     }
   | null
   | undefined;

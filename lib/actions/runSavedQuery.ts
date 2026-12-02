@@ -26,6 +26,7 @@ export async function runSavedQuery(queryId: string): Promise<{
       id: true,
       query: true,
       publicQuery: true,
+      districtWide: true,
       roles: { select: { role: true } },
       category: { select: { roles: { select: { role: true } } } },
     },

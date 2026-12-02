@@ -25,6 +25,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { formatCaseloadIds, parseCaseloadIds } from "@/lib/dataScope";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
@@ -69,6 +71,8 @@ type User = {
   addedSchools?: string | null;
   blockedRoles?: string | null;
   addedRoles?: string | null;
+  /** permanent IDs of the students on this person's caseload, comma-separated */
+  caseloadStudents?: string | null;
 };
 
 type UserAdminGridProps = {
@@ -88,6 +92,7 @@ function permissionLabels(user: User): string[] {
   if (user.admin) labels.push("Admin");
   if (user.queryEdit) labels.push("Query edit");
   if (user.addedSchools || user.blockedSchools || user.addedRoles || user.blockedRoles) labels.push("Overrides");
+  if (user.caseloadStudents) labels.push("Caseload");
   return labels;
 }
 
@@ -119,8 +124,10 @@ export default function UserAdminGrid({
     addedSchools: "",
     blockedRoles: "",
     addedRoles: "",
+    caseloadStudents: "",
   });
   const [isLoading, setIsLoading] = useState(false);
+  const caseloadCount = parseCaseloadIds(formData.caseloadStudents).length;
   const [selectedRows, setSelectedRows] = useState<User[]>([]);
   const [quickFilter, setQuickFilter] = useState("");
   const [emulatingUserId, setEmulatingUserId] = useState<string | null>(null);
@@ -392,6 +399,7 @@ export default function UserAdminGrid({
       addedSchools: user.addedSchools || "",
       blockedRoles: user.blockedRoles || "",
       addedRoles: user.addedRoles || "",
+      caseloadStudents: user.caseloadStudents || "",
     });
     setIsEditDialogOpen(true);
   };
@@ -482,6 +490,8 @@ export default function UserAdminGrid({
         addedSchools: formData.addedSchools || null,
         blockedRoles: formData.blockedRoles || null,
         addedRoles: formData.addedRoles || null,
+        // site admins do not see the field, so they must not clear it
+        ...(isSiteAdmin ? {} : { caseloadStudents: formatCaseloadIds(formData.caseloadStudents) }),
       }, "User");
 
       // Update local state
@@ -512,6 +522,7 @@ export default function UserAdminGrid({
               addedSchools: formData.addedSchools || null,
               blockedRoles: formData.blockedRoles || null,
               addedRoles: formData.addedRoles || null,
+              ...(isSiteAdmin ? {} : { caseloadStudents: formatCaseloadIds(formData.caseloadStudents) }),
             };
           }
           return u;
@@ -804,6 +815,26 @@ export default function UserAdminGrid({
                 width="w-full"
               />
             </div>
+
+            {/* Caseload: extra students who count as this person's own (special ed case managers) */}
+            {!isSiteAdmin && (
+              <div className="space-y-2 border-t pt-4 mt-4">
+                <Label htmlFor="caseloadStudents">Caseload</Label>
+                <Textarea
+                  id="caseloadStudents"
+                  value={formData.caseloadStudents}
+                  onChange={(e) => setFormData({ ...formData, caseloadStudents: e.target.value })}
+                  placeholder="Student permanent IDs, separated by commas or new lines"
+                  rows={3}
+                  className="text-sm font-mono"
+                />
+                <p className="text-xs text-muted-foreground">
+                  {caseloadCount === 0 ? "No students." : `${caseloadCount} ${caseloadCount === 1 ? "student" : "students"}.`} For
+                  a special ed case manager: these students count as theirs, on top of anyone rostered in their classes.
+                  It only matters for people whose role is set to own students only.
+                </p>
+              </div>
+            )}
 
             {/* Manual Overrides Section - Only for Super Admins */}
             {!isSiteAdmin && (

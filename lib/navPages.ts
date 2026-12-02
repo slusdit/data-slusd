@@ -4,6 +4,7 @@
 // itself (its layout.tsx or page.tsx), which stays the real check: listing a page here
 // never grants access to it.
 import { userCanAccessAI, userCanUploadIep, userCanUploadRfep, type AuthzUser } from "./authorization";
+import { userIsClassroomScoped } from "./dataScope";
 
 export type NavPage = {
   key: string;
@@ -25,7 +26,7 @@ const PAGES: (NavPage & { allowed: (user: AuthzUser) => boolean })[] = [
     description: "A to F grades by school, teacher and course",
     keywords: ["grades", "marks", "teachers"],
     // app/gradedistribution/layout.tsx
-    allowed: (user) => hasAnyRole(user, ["GRADEDISTRIBUTION", "SUPERADMIN", "PRINCIPAL"]),
+    allowed: (user) => !userIsClassroomScoped(user) && hasAnyRole(user, ["GRADEDISTRIBUTION", "SUPERADMIN", "PRINCIPAL"]),
   },
   {
     key: "interventions",

@@ -21,8 +21,9 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { deleteQuery } from "@/lib/deleteQuery";
 import { deleteQueries } from "@/lib/actions/adminBulk";
-import { setReportsCategory } from "@/lib/actions/adminAccess";
+import { setReportsCategory, setReportsDistrictWide } from "@/lib/actions/adminAccess";
 import { describeReportAccess, reportAccessText, type ReportAccess } from "@/lib/reportAccess";
+import { REPORT_SCOPE_TEXT, reportScopeKind } from "@/lib/dataScope";
 import { useTheme } from "next-themes";
 import {
   AlertDialog,
@@ -54,6 +55,7 @@ import {
   FolderInput,
   Rows3,
   TriangleAlert,
+  Globe,
 } from "lucide-react";
 import Link from "next/link";
 import { QueryWithCategory } from "./QueryBar";
@@ -66,7 +68,7 @@ import type { EditQueryFormValues } from "@/lib/querySchemas";
 type AdminCategory = { id: string; label: string; value: string; roles?: { role: string }[] };
 
 /** A report row as the admin page loads it (its own roles included). */
-type AdminQuery = QueryWithCategory & { roles?: { role: string }[] };
+type AdminQuery = QueryWithCategory & { roles?: { role: string }[]; districtWide?: boolean | null };
 
 type QueryAdminGridProps = {
   dataIn: QueryWithCategory[];
@@ -193,6 +195,7 @@ export default function QueryAdminGrid({ dataIn, categories, session }: QueryAdm
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [grouped, setGrouped] = useState(false);
   const [onlyOpen, setOnlyOpen] = useState(false);
+  const [onlyUnlimited, setOnlyUnlimited] = useState(false);
 
   const myTheme = adminGridTheme(resolvedTheme);
 
@@ -248,6 +251,20 @@ export default function QueryAdminGrid({ dataIn, categories, session }: QueryAdm
         tooltipValueGetter: (params) =>
           params.data ? `${reportAccessText(accessOf(params.data, params.context))}. Admins can always open it.` : undefined,
         cellRenderer: AccessCell,
+      },
+      {
+        // What the report's SQL is limited by. "Not limited" runs for admins only.
+        headerName: "Limited by",
+        colId: "scope",
+        width: 230,
+        filter: "agTextColumnFilter",
+        floatingFilter: true,
+        valueGetter: (params) => (params.data ? REPORT_SCOPE_TEXT[reportScopeKind(params.data)] : undefined),
+        tooltipValueGetter: (params) =>
+          params.data && reportScopeKind(params.data) === "none"
+            ? "The SQL has no @@asc, @@mystudents(...) or @@myclasses(...), so only admins can run it. Add one, or mark the report district-wide if it is meant to be the same for everyone."
+            : undefined,
+        cellClass: (params) => (params.data && reportScopeKind(params.data) === "none" ? "text-amber-700 dark:text-amber-300 font-medium" : ""),
       },
       {
         headerName: "Description",
@@ -348,6 +365,45 @@ export default function QueryAdminGrid({ dataIn, categories, session }: QueryAdm
       .then(() => api.onFilterChanged());
   };
 
+  const toggleOnlyUnlimited = () => {
+    const next = !onlyUnlimited;
+    setOnlyUnlimited(next);
+    const api = gridRef.current?.api;
+    if (!api) return;
+    void api
+      .setColumnFilterModel("scope", next ? { filterType: "text", type: "startsWith", filter: "Not limited" } : null)
+      .then(() => api.onFilterChanged());
+  };
+
+  const notLimited = useMemo(() => queries.filter((query) => reportScopeKind(query) === "none").length, [queries]);
+
+  /** Mark or unmark the selected reports as district-wide: one audited call, then the rows here. */
+  const markDistrictWide = async (ids: string[], districtWide: boolean) => {
+    if (ids.length === 0) return;
+    setIsLoading(true);
+    try {
+      const result = await setReportsDistrictWide(ids, districtWide);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      const changed = new Set(ids);
+      setQueries((prev) => prev.map((query) => (changed.has(query.id) ? { ...query, districtWide } : query)));
+      toast.success(
+        result.updated === 0
+          ? "Nothing to change"
+          : districtWide
+            ? `${result.updated} ${result.updated === 1 ? "report" : "reports"} marked district-wide`
+            : `District-wide mark removed from ${result.updated} ${result.updated === 1 ? "report" : "reports"}`
+      );
+      router.refresh();
+    } catch {
+      toast.error("The reports could not be changed. Try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const openToEveryone = useMemo(
     () => queries.filter((query) => accessOf(query, gridContext).kind === "everyone").length,
     [queries, gridContext]
@@ -445,6 +501,18 @@ export default function QueryAdminGrid({ dataIn, categories, session }: QueryAdm
               {openToEveryone} open to everyone
             </button>
           )}
+          {notLimited > 0 && (
+            <button
+              type="button"
+              onClick={toggleOnlyUnlimited}
+              aria-pressed={onlyUnlimited}
+              title={onlyUnlimited ? "Show all reports" : "Show only the reports that are not limited by school or student, which only admins can run"}
+              className={`${EVERYONE_BADGE} cursor-pointer hover:brightness-95 ${onlyUnlimited ? "ring-2 ring-amber-500" : ""}`}
+            >
+              <TriangleAlert className="h-3 w-3" aria-hidden="true" />
+              {notLimited} not limited
+            </button>
+          )}
         </div>
         <GridSearchInput value={quickFilter} onChange={setQuickFilter} placeholder="Search reports..." />
         <div className="flex flex-wrap gap-2">
@@ -469,6 +537,27 @@ export default function QueryAdminGrid({ dataIn, categories, session }: QueryAdm
                   ))}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={() => moveReports(selectedRows.map((q) => q.id), null)}>{NO_CATEGORY}</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" disabled={isLoading}>
+                    <Globe className="h-4 w-4 mr-2" />
+                    District-wide
+                    <ChevronDown className="h-3.5 w-3.5 ml-1.5 opacity-60" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="max-w-xs">
+                  <DropdownMenuLabel className="font-normal text-xs text-muted-foreground">
+                    A district-wide report shows the same rows to everyone who can open it. Use it only for reports
+                    with no student-level data, or ones meant for district staff.
+                  </DropdownMenuLabel>
+                  <DropdownMenuItem onClick={() => markDistrictWide(selectedRows.map((q) => q.id), true)}>
+                    Mark as district-wide
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => markDistrictWide(selectedRows.map((q) => q.id), false)}>
+                    Remove the mark
+                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
               <Button

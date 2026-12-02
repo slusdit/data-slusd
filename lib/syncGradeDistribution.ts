@@ -3,6 +3,7 @@ import prisma from "./db";
 import { runQuery } from "./aeries";
 import { Prisma } from "@prisma/client";
 import { requireAdmin, requireUser, assertSchoolAccess, AuthError } from "./authGuard";
+import { userIsClassroomScoped } from "./dataScope";
 
 export interface RawGradeData {
   SOURCE: string;
@@ -227,6 +228,8 @@ export async function aggregateTeacherGradeSummaries({
   }) {
   try {
     const user = await requireUser();
+    // Whole-school grades: not for a classroom-level user, whatever roles they hold
+    if (userIsClassroomScoped(user)) throw new AuthError("You do not have access to grade distribution.");
     // Non-admins may only aggregate schools they have access to.
     if (!user.admin) {
       const requestedScs = [

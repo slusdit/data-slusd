@@ -34,6 +34,8 @@ async function userAndReport(queryId: unknown, forWrite: boolean) {
     select: {
       id: true,
       publicQuery: true,
+      query: true,
+      districtWide: true,
       roles: { select: { role: true } },
       category: { select: { roles: { select: { role: true } } } },
     },
