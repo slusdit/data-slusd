@@ -6,6 +6,7 @@ import { useRef, useState, useMemo, useCallback } from "react";
 import { AgGridReact } from "ag-grid-react";
 import { multiRowSelection, selectionColumnDef } from "@/lib/agGridSelection";
 import { adminGridTheme } from "@/lib/agGridTheme";
+import GridSearchInput from "./GridSearchInput";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { updateUser } from "@/lib/formActions";
@@ -110,6 +111,7 @@ export default function UserAdminGrid({
   });
   const [isLoading, setIsLoading] = useState(false);
   const [selectedRows, setSelectedRows] = useState<User[]>([]);
+  const [quickFilter, setQuickFilter] = useState("");
   const [emulatingUserId, setEmulatingUserId] = useState<string | null>(null);
 
   const myTheme = adminGridTheme(resolvedTheme);
@@ -159,7 +161,7 @@ export default function UserAdminGrid({
         field: "name",
         flex: 1,
         minWidth: 150,
-        filter: true,
+        filter: "agTextColumnFilter",
         floatingFilter: true,
         sortable: true,
       },
@@ -168,7 +170,7 @@ export default function UserAdminGrid({
         field: "email",
         flex: 1,
         minWidth: 200,
-        filter: true,
+        filter: "agTextColumnFilter",
         floatingFilter: true,
         sortable: true,
         cellRenderer: (params: any) => (
@@ -193,7 +195,7 @@ export default function UserAdminGrid({
         headerName: "Roles",
         field: "userRole",
         width: 200,
-        filter: true,
+        filter: "agTextColumnFilter",
         floatingFilter: true,
         valueGetter: (params: any) => {
           if (!params.data?.userRole) return "";
@@ -217,7 +219,7 @@ export default function UserAdminGrid({
         headerName: "Schools",
         field: "UserSchool",
         width: 180,
-        filter: true,
+        filter: "agTextColumnFilter",
         floatingFilter: true,
         valueGetter: (params: any) => {
           if (!params.data?.UserSchool) return "";
@@ -592,6 +594,7 @@ export default function UserAdminGrid({
             </span>
           )}
         </div>
+        <GridSearchInput value={quickFilter} onChange={setQuickFilter} placeholder="Search users..." />
         <div className="flex gap-2">
           {selectedRows.length > 0 && (
             <>
@@ -650,6 +653,7 @@ export default function UserAdminGrid({
           columnDefs={columnDefs}
           defaultColDef={defaultColDef}
           theme={myTheme}
+          quickFilterText={quickFilter}
           animateRows={true}
           rowSelection={multiRowSelection("filtered")}
 

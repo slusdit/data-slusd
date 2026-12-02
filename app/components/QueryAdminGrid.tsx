@@ -6,6 +6,7 @@ import { useRef, useState, useMemo, useCallback } from "react";
 import { AgGridReact } from "ag-grid-react";
 import { multiRowSelection, selectionColumnDef } from "@/lib/agGridSelection";
 import { adminGridTheme } from "@/lib/agGridTheme";
+import GridSearchInput from "./GridSearchInput";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { deleteQuery } from "@/lib/deleteQuery";
@@ -47,6 +48,7 @@ export default function QueryAdminGrid({
   const [dialog, setDialog] = useState<{ mode: "edit" | "duplicate"; query: QueryWithCategory } | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [selectedRows, setSelectedRows] = useState<QueryWithCategory[]>([]);
+  const [quickFilter, setQuickFilter] = useState("");
   const [queryToDelete, setQueryToDelete] = useState<QueryWithCategory | null>(null);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
 
@@ -59,7 +61,7 @@ export default function QueryAdminGrid({
         field: "name",
         flex: 1,
         minWidth: 180,
-        filter: true,
+        filter: "agTextColumnFilter",
         floatingFilter: true,
         sortable: true,
         cellRenderer: (params: any) => (
@@ -78,7 +80,7 @@ export default function QueryAdminGrid({
         field: "description",
         flex: 1,
         minWidth: 200,
-        filter: true,
+        filter: "agTextColumnFilter",
         floatingFilter: true,
         sortable: true,
       },
@@ -112,7 +114,7 @@ export default function QueryAdminGrid({
         headerName: "SQL Query",
         field: "query",
         width: 250,
-        filter: true,
+        filter: "agTextColumnFilter",
         floatingFilter: true,
         cellStyle: { fontFamily: "monospace", fontSize: "11px" },
         cellRenderer: (params: any) => (
@@ -248,6 +250,7 @@ export default function QueryAdminGrid({
             </span>
           )}
         </div>
+        <GridSearchInput value={quickFilter} onChange={setQuickFilter} placeholder="Search reports..." />
         <div className="flex gap-2">
           {selectedRows.length > 0 && (
             <>
@@ -281,6 +284,7 @@ export default function QueryAdminGrid({
           columnDefs={columnDefs}
           defaultColDef={defaultColDef}
           theme={myTheme}
+          quickFilterText={quickFilter}
           animateRows={true}
           rowSelection={multiRowSelection("filtered")}
 
