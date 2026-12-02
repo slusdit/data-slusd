@@ -3,6 +3,7 @@
 import "@/app/components/providers/agGridSetup";
 
 import { useState, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useTheme } from "next-themes";
@@ -37,9 +38,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Pencil, Trash2, Plus } from "lucide-react";
+import { Pencil, Trash2, Plus, TriangleAlert, List, Grid3x3 } from "lucide-react";
 import MultiDropdownSelector from "./MultiDropdownSelector";
 import { formatRole } from "@/lib/roles";
+import { categoryValueFromLabel } from "@/lib/reportAccess";
+import CategoryAccessMatrix from "./CategoryAccessMatrix";
 
 type CategoryRole = {
   id: string;
@@ -58,7 +61,11 @@ type Category = {
 type CategoryAdminGridProps = {
   categories: Category[];
   roles: CategoryRole[];
+  /** how many reports each category holds, by category id */
+  reportCounts?: Record<string, number>;
 };
+
+const NO_COUNTS: Record<string, number> = {};
 
 type FormData = {
   id: string;
@@ -76,7 +83,11 @@ const emptyForm: FormData = {
   roleIds: [],
 };
 
-type CategoryGridContext = { onEdit: (category: Category) => void; onDelete: (category: Category) => void };
+type CategoryGridContext = {
+  onEdit: (category: Category) => void;
+  onDelete: (category: Category) => void;
+  reportCounts: Record<string, number>;
+};
 
 function CategoryRolesCell({ data }: CustomCellRendererProps<Category>) {
   if (!data) return null;
@@ -89,7 +100,10 @@ function CategoryRolesCell({ data }: CustomCellRendererProps<Category>) {
           </Badge>
         ))
       ) : (
-        <span className="text-xs text-muted-foreground">All users</span>
+        <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/60 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+          <TriangleAlert className="h-3 w-3" aria-hidden="true" />
+          Everyone
+        </span>
       )}
     </div>
   );
@@ -110,14 +124,24 @@ function CategoryActionsCell({ data, context }: CustomCellRendererProps<Category
 }
 
 /** The roles as text, for search, filtering, sorting and the tooltip. */
-const rolesText = (category: Category) => (category.roles.length > 0 ? category.roles.map((role) => role.role).join(", ") : "All users");
+const rolesText = (category: Category) =>
+  category.roles.length > 0 ? category.roles.map((role) => role.role).join(", ") : "Everyone (no roles set)";
 
 const COLUMN_DEFS: ColDef<Category>[] = [
   { headerName: "Label", field: "label", width: 260, filter: "agTextColumnFilter", floatingFilter: true },
   { headerName: "Value", field: "value", width: 240, filter: "agTextColumnFilter", floatingFilter: true },
+  {
+    headerName: "Reports",
+    colId: "reports",
+    width: 120,
+    type: "numericColumn",
+    valueGetter: (params) => (params.data ? (params.context as CategoryGridContext).reportCounts[params.data.id] ?? 0 : null),
+    filter: "agNumberColumnFilter",
+    floatingFilter: true,
+  },
   { headerName: "Sort", field: "sort", width: 110, filter: "agNumberColumnFilter", floatingFilter: true, sort: "asc" },
   {
-    headerName: "Roles",
+    headerName: "Who can open it",
     colId: "roles",
     flex: 1,
     minWidth: 300,
@@ -135,6 +159,7 @@ const DEFAULT_COL_DEF: ColDef<Category> = { resizable: true, sortable: true };
 export default function CategoryAdminGrid({
   categories: initialCategories,
   roles,
+  reportCounts = NO_COUNTS,
 }: CategoryAdminGridProps) {
   const [categories, setCategories] = useState<Category[]>(initialCategories);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
@@ -145,6 +170,16 @@ export default function CategoryAdminGrid({
   const [isLoading, setIsLoading] = useState(false);
   const [quickFilter, setQuickFilter] = useState("");
   const { resolvedTheme } = useTheme();
+  const router = useRouter();
+  const [view, setView] = useState<"list" | "access">("list");
+
+  // Other tabs change what this one shows (a report moved, a role renamed) and the page
+  // re-fetches after every change here; adopt the fresh list when it arrives.
+  const [seenCategories, setSeenCategories] = useState(initialCategories);
+  if (seenCategories !== initialCategories) {
+    setSeenCategories(initialCategories);
+    setCategories(initialCategories);
+  }
 
   const roleItems = useMemo(() => {
     const uniqueRoles = new Map<string, { id: string; label: string }>();
@@ -195,6 +230,7 @@ export default function CategoryAdminGrid({
       );
       toast.success("Category updated successfully");
       setEditDialogOpen(false);
+      router.refresh();
     } catch (error) {
       toast.error("Failed to update category");
       console.error(error);
@@ -219,6 +255,7 @@ export default function CategoryAdminGrid({
       setCategories((prev) => [...prev, result].sort((a, b) => a.sort - b.sort));
       toast.success("Category created successfully");
       setAddDialogOpen(false);
+      router.refresh();
     } catch (error) {
       toast.error("Failed to create category");
       console.error(error);
@@ -235,6 +272,7 @@ export default function CategoryAdminGrid({
       setCategories((prev) => prev.filter((c) => c.id !== selectedCategory.id));
       toast.success("Category deleted successfully");
       setDeleteDialogOpen(false);
+      router.refresh();
     } catch (error) {
       toast.error("Failed to delete category. It may still have queries assigned.");
       console.error(error);
@@ -245,7 +283,11 @@ export default function CategoryAdminGrid({
 
   // handlers for the grid's action buttons, passed through the grid context so the
   // column definitions can stay constant
-  const gridContext: CategoryGridContext = { onEdit: handleEdit, onDelete: handleDelete };
+  const gridContext: CategoryGridContext = useMemo(
+    () => ({ onEdit: handleEdit, onDelete: handleDelete, reportCounts }),
+    // the handlers only set state; a new object is needed only when the counts change
+    [reportCounts]
+  );
 
   const categoryFormFields = (
     <div className="space-y-4">
@@ -254,7 +296,12 @@ export default function CategoryAdminGrid({
         <Input
           id="label"
           value={formData.label}
-          onChange={(e) => setFormData({ ...formData, label: e.target.value })}
+          onChange={(e) => {
+            const label = e.target.value;
+            // while adding, the value follows the label until it is edited by hand
+            const follows = addDialogOpen && formData.value === categoryValueFromLabel(formData.label);
+            setFormData({ ...formData, label, ...(follows ? { value: categoryValueFromLabel(label) } : {}) });
+          }}
           placeholder="e.g. Attendance Reports"
         />
       </div>
@@ -266,6 +313,9 @@ export default function CategoryAdminGrid({
           onChange={(e) => setFormData({ ...formData, value: e.target.value })}
           placeholder="e.g. attendance-reports"
         />
+        <p className="text-xs text-muted-foreground">
+          The short name in the category&apos;s web address (/query/{formData.value || "value"}). Changing it breaks saved links.
+        </p>
       </div>
       <div className="space-y-2">
         <Label htmlFor="sort">Sort Order</Label>
@@ -299,13 +349,51 @@ export default function CategoryAdminGrid({
     <div className="space-y-4">
       <div className="flex justify-between items-center gap-4">
         <h2 className="text-xl font-semibold">Query Categories ({categories.length})</h2>
-        <GridSearchInput value={quickFilter} onChange={setQuickFilter} placeholder="Search categories..." />
+        <GridSearchInput
+          value={quickFilter}
+          onChange={setQuickFilter}
+          placeholder={view === "list" ? "Search categories..." : "Search roles or categories..."}
+        />
+        <div role="group" aria-label="Show" className="inline-flex rounded-md border p-0.5">
+          <Button
+            variant={view === "list" ? "secondary" : "ghost"}
+            size="sm"
+            className="h-8 gap-1.5"
+            aria-pressed={view === "list"}
+            onClick={() => setView("list")}
+          >
+            <List className="h-4 w-4" />
+            Categories
+          </Button>
+          <Button
+            variant={view === "access" ? "secondary" : "ghost"}
+            size="sm"
+            className="h-8 gap-1.5"
+            aria-pressed={view === "access"}
+            onClick={() => setView("access")}
+          >
+            <Grid3x3 className="h-4 w-4" />
+            Role access
+          </Button>
+        </div>
         <Button onClick={handleAdd}>
           <Plus className="h-4 w-4 mr-2" />
           Add Category
         </Button>
       </div>
 
+      {view === "access" ? (
+        <CategoryAccessMatrix
+          categories={categories}
+          roles={roles}
+          reportCounts={reportCounts}
+          filter={quickFilter}
+          onCategoryRolesChange={(categoryId, nextRoles) => {
+            setCategories((prev) => prev.map((c) => (c.id === categoryId ? { ...c, roles: nextRoles } : c)));
+            router.refresh();
+          }}
+        />
+      ) : (
       <div className={`${ADMIN_GRID_HEIGHT} w-full`}>
         <AgGridReact<Category>
           rowData={categories}
@@ -320,6 +408,7 @@ export default function CategoryAdminGrid({
           overlayNoRowsTemplate='No categories yet. Click "Add Category" to create one.'
         />
       </div>
+      )}
 
       {/* Edit Dialog */}
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>

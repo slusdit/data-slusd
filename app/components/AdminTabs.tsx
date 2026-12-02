@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import UserAdminGrid from "./UserAdminGrid";
@@ -14,6 +14,7 @@ import { QueryWithCategory } from "./QueryBar";
 import { Users, Database, Sparkles, Settings, Tags, ScrollText, Shield } from "lucide-react";
 import { Session } from "next-auth";
 import type { RoleRow } from "@/lib/roles";
+import { countByCategoryId } from "@/lib/reportAccess";
 
 type AdminPermissions = {
   isSuperAdmin: boolean;
@@ -71,6 +72,9 @@ export default function AdminTabs({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+
+  // reports per category, for the Categories tab
+  const reportCounts = useMemo(() => countByCategoryId(queries), [queries]);
 
   // Determine which tabs should be visible based on permissions
   const { isSuperAdmin = false, isSiteAdmin = false, isQueryEditor = false } = permissions || {};
@@ -130,7 +134,7 @@ export default function AdminTabs({
         {canSeeQueryTabs && (
           <TabsTrigger value="queries" className="flex items-center gap-2">
             <Database className="h-4 w-4" />
-            Queries
+            Reports
           </TabsTrigger>
         )}
         {canSeeQueryTabs && (
@@ -191,6 +195,7 @@ export default function AdminTabs({
           <CategoryAdminGrid
             categories={categories}
             roles={roles}
+            reportCounts={reportCounts}
           />
         </TabsContent>
       )}

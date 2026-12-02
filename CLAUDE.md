@@ -69,6 +69,7 @@ npx prisma studio       # Open Prisma Studio GUI
 - `app/components/ReportDataGrid.tsx` - The one report grid (saved reports, AI and custom query results via `AdHocResultsGrid`)
 - `lib/reportGridState.ts` - Per-report saved grid layout (AG Grid state; filters are deliberately not saved)
 - `lib/reportViews.ts` / `app/components/ReportViewsMenu.tsx` - Saved report views: a user's own named arrangements of a report (layout plus filters, tab and chart type), one optionally the default the report opens in; stored per user in `ReportView` through `lib/actions/reportViews.ts` (own rows only, report access re-checked, refused while emulating)
+- `lib/reportAccess.ts` / `lib/actions/adminAccess.ts` - Admin "who can see what": `describeReportAccess` words the enforced rule (`queryRequiredRoles`) for the Reports tab's "Who can open it" column; `setReportsCategory` and `setCategoryRoleAccess` are the audited one-step edits behind the in-grid category dropdown, "Move to category" and the role access matrix (`app/components/CategoryAccessMatrix.tsx`, the Categories tab's second view). A category with no roles is open to every signed-in user, and the admin UI flags it
 - `lib/chartOptions.ts` - `buildChartOptions`, the builder for standalone report and dashboard AG Charts options
 - `lib/chartTypes.ts` - The chart types a report can use (bar, line, area, pie, donut, heatmap, box plot); `Query.chartTypeKey` is a free string, not the Prisma `CHARTTYPE` enum
 - `lib/agGridTheme.ts` - Shared grid themes (`dataGridTheme`, `adminGridTheme`)
