@@ -8,7 +8,7 @@
 // (lib/actions/reportViews), so they follow the user between computers.
 import { useState } from "react";
 import { toast } from "sonner";
-import { Bookmark, Check, Plus, RefreshCw, Settings2, Star, Trash2 } from "lucide-react";
+import { Bookmark, Check, ChevronDown, Plus, RefreshCw, Settings2, Star, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -118,9 +118,10 @@ export default function ReportViewsMenu({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm" className="max-w-[14rem]">
-            <Bookmark className="h-4 w-4 mr-2 shrink-0" />
+          <Button variant="outline" size="sm" className="h-9 max-w-[14rem] gap-1.5 px-2.5" aria-label={active ? `Views: ${active.name}` : "Views"}>
+            <Bookmark className={`h-4 w-4 shrink-0 ${active ? "fill-current" : ""}`} aria-hidden="true" />
             <span className="truncate">{active ? active.name : "Views"}</span>
+            <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-60" aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-64">

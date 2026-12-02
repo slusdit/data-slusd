@@ -567,11 +567,17 @@ export default function QueryPageClient({
         </div>
       )}
 
-      {/* Header: one row. Title and counts on the left; refresh, favourite and everything else on the right */}
+      {/* Header: one row. Left: the favourite star, title and counts. Right: one toolbar of
+          same-height controls: refresh (showing when the data was loaded), Views, and the rest */}
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight">{query.name}</h1>
+            <div className="flex min-w-0 items-center gap-1">
+              <span className="no-print -ml-1.5">
+                <FavoriteStarSwitch queryId={query.id} user={user} />
+              </span>
+              <h1 className="text-2xl font-bold tracking-tight">{query.name}</h1>
+            </div>
             <Badge variant="secondary">
               {filteredData.length === data.length
                 ? `${data.length.toLocaleString()} rows`
@@ -592,22 +598,29 @@ export default function QueryPageClient({
           )}
         </div>
 
-        <div className="flex items-center gap-2 no-print">
-          {loadedAt && (
-            <span className="hidden text-xs text-muted-foreground sm:inline" title={loadedAt.toLocaleString()}>
-              Data as of {loadedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
-            </span>
-          )}
+        <div className="flex items-center gap-1.5 no-print">
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="icon" onClick={handleRefresh} disabled={isRefreshing} aria-label="Refresh data">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleRefresh}
+                disabled={isRefreshing}
+                aria-label={loadedAt ? `Refresh data (loaded ${loadedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })})` : "Refresh data"}
+                className="h-9 gap-1.5 px-2 font-normal text-muted-foreground hover:text-foreground"
+              >
                 <RefreshCw className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`} />
+                {loadedAt && (
+                  <span className="hidden text-xs tabular-nums sm:inline">
+                    {loadedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+                  </span>
+                )}
               </Button>
             </TooltipTrigger>
-            <TooltipContent>Refresh data</TooltipContent>
+            <TooltipContent>
+              {loadedAt ? `Data as of ${loadedAt.toLocaleString()}. Click to refresh.` : "Refresh data"}
+            </TooltipContent>
           </Tooltip>
-
-          <FavoriteStarSwitch queryId={query.id} user={user} />
 
           <ReportViewsMenu
             queryId={query.id}
@@ -622,9 +635,8 @@ export default function QueryPageClient({
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm">
-                <MoreHorizontal className="h-4 w-4 mr-2" />
-                More
+              <Button variant="outline" size="icon" className="h-9 w-9" aria-label="More actions" title="Export, print, share and more">
+                <MoreHorizontal className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -772,7 +784,7 @@ export default function QueryPageClient({
               {/* Chart type switcher */}
               {(activeTab === "chart" || activeTab === "both") && (
                 <Select value={chartType} onValueChange={changeChartType}>
-                  <SelectTrigger className="w-[130px]">
+                  <SelectTrigger className="h-9 w-[130px]">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
