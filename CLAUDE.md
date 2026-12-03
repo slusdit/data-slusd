@@ -25,7 +25,10 @@ in a maintenance window (see `docs/handoff-2026-09-08-review.md`, Phase 7).
 npx prisma generate     # Generate Prisma client
 npx prisma db push      # Push schema changes to database
 npx prisma studio       # Open Prisma Studio GUI
+npm run generate:database-doc  # Rebuild docs/DATABASE.md after any schema change
 ```
+
+Architecture overview (request flow, access control, API routes): `docs/ARCHITECTURE.md`.
 
 ## Architecture
 
@@ -47,7 +50,9 @@ npx prisma studio       # Open Prisma Studio GUI
 
 #### Authentication & Authorization
 - Google OAuth via NextAuth in `auth.ts`
-- Role-based access control (RBAC) with `ROLE` enum
+- Role-based access control (RBAC): roles are rows in the `Role` table (managed on the admin Roles tab, system roles seeded from `lib/roles.ts`), not a Prisma enum
+- Data scope per role (`lib/dataScope.ts`): school-level or classroom-level (own rosters plus `User.caseloadStudents`); unscoped reports run for admins only unless `Query.districtWide`
+- Page access per role (`lib/pageAccess.ts`, admin Page access tab)
 - School-based access control with `UserSchool` relationships
 - User emulation system for admin support
 

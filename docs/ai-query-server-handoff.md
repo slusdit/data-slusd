@@ -5,9 +5,19 @@ Purpose: hand this to a Claude Code session **running on the production server**
 working against the local Ollama model. Everything here can only be verified on
 the server (it needs Ollama, the real `.env`, the systemd service, and the DB).
 
+> **Status check, 2026-12-03.** Production still runs the AI query on local Ollama
+> (`LLM_PROVIDER=local`, `LLM_MODEL=qwen2.5-coder:7b`), with `LLM_TIMEOUT_MS` now 300000.
+>
+> - Issue 1a (guard the stream controller): **done**, commit `694a3da`.
+> - Issue 1b (15 s heartbeat): **done**, in `app/api/ai-query/view-generate/route.ts`.
+> - Issue 1c / P14 (reverse proxy timeout): **not verified**. No nginx, Caddy or Apache runs
+>   on this host, so TLS is terminated on another machine; check `proxy_read_timeout` there.
+> - Whether a full request now succeeds end to end through `https://data.slusd.us` has not
+>   been re-tested. The "Current status" section below is from 2026-07-07.
+
 ## System overview
 
-- Next.js 15 app (App Router). Served in **production** via systemd unit
+- Next.js 16 app (App Router). Served in **production** via systemd unit
   `data-slusd` → `npm start` (`next start`) from `/home/administrator/data-slusd`,
   listening on `:3000`. Public URL `https://data.slusd.us` (TLS terminated by a
   reverse proxy in front of :3000 — confirm which: `nginx`/`caddy`).

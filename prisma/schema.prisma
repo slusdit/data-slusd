@@ -238,9 +238,8 @@ model Chart {
   @@index([queryId], map: "Chart_queryId_fkey")
 }
 
-// Grade Distribution
-// Add this to your schema.prisma file
-
+// Grade Distribution: one row per student mark, copied from Aeries by the sync on the
+// grade distribution page (lib/syncGradeDistribution.ts).
 model GradeDistribution {
   id            String   @id @default(cuid())
   source        String?
@@ -429,8 +428,6 @@ model AppSetting {
   updatedBy String?  // User ID who last updated
 }
 
-// Audit trail for admin user-emulation actions (compliance requirement for
-// a student-data system). One row per start/stop event.
 // Phase 5 (finding U8): who changed what through the admin tools. Written by
 // lib/auditLog.ts; read on the Audit tab (super admins).
 model AdminAuditLog {
@@ -449,6 +446,8 @@ model AdminAuditLog {
   @@index([actorId])
 }
 
+// Audit trail for admin user-emulation actions (compliance requirement for
+// a student-data system). One row per start/stop event.
 model EmulationLog {
   id           String   @id @default(cuid())
   createdAt    DateTime @default(now())

@@ -1,601 +1,630 @@
-# Database Schema
+# App database (MySQL)
 
-## Overview
+> Generated from `prisma/schema.prisma` by `npm run generate:database-doc`. Do not edit by hand:
+> change the schema's comments and regenerate.
 
-- **Dialect:** generic
-- **Tables:** 20
-- **Views:** 0
-- **Stored Procedures/Functions:** 0
+This is the application's own database: users, roles, saved reports, preferences, settings and
+audit logs. Student and school data is not here. It is read live from the Aeries SQL Server
+database (`lib/aeries.ts`; its tables are mapped in [aeries-schema/](aeries-schema/README.md)).
+The one exception is `GradeDistribution`, a copy of student marks made by the grade sync.
 
-## Tables
+## Connecting
+
+- **Prisma 7** with the `prisma-client-js` generator and the MariaDB driver adapter
+  (`@prisma/adapter-mariadb`, set up in `lib/db.ts`). The CLI's connection URL comes from
+  `DATABASE_URL` through `prisma.config.ts`, not from the schema.
+- **MySQL 8 restarts**: the MariaDB driver will not fetch the server's RSA key for
+  `caching_sha2_password`, so the first connection after a MySQL restart fails unless
+  `DATABASE_RSA_PUBLIC_KEY_PATH` points at a copy of it (`mysql-rsa-public-key.pem`). See `lib/db.ts`.
+
+## Changing the schema
+
+1. Edit `prisma/schema.prisma`.
+2. `npx prisma generate`, so the client and types match. Skipping this after a pull fails the type
+   check, and at runtime breaks sign-in with "Unknown field" errors.
+3. `npx prisma db push` against the dev database. In production this runs in the deploy window
+   (see the top-level README).
+4. Changes `db push` cannot make safely (data moves, renames) go in `prisma/manual-migrations/`
+   as a dated SQL file. `npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script`
+   shows what still differs between a database and the schema.
+5. `npm run generate:database-doc` to refresh this page.
+
+Comma-separated text columns (`User.addedSchools`, `User.caseloadStudents`, `Query.hiddenCols`, ...)
+are parsed and normalized in `lib/`; edit them through the admin UI rather than by hand.
+
+## Tables (24)
+
+- **Users and access**: [User](#user), [Role](#role), [UserRole](#userrole), [SchoolInfo](#schoolinfo), [UserSchool](#userschool), [Class](#class), [UserClass](#userclass)
+- **Auth.js**: [Account](#account), [Session](#session), [VerificationToken](#verificationtoken), [Authenticator](#authenticator)
+- **Reports**: [Query](#query), [QueryCategory](#querycategory), [Chart](#chart), [ReportView](#reportview)
+- **User preferences**: [UserPreference](#userpreference)
+- **Grade distribution**: [GradeDistribution](#gradedistribution)
+- **Admin, settings and audit**: [AppSetting](#appsetting), [AdminAuditLog](#adminauditlog), [EmulationLog](#emulationlog)
+- **AI query (legacy fragment engine)**: [AIFragment](#aifragment), [AIFragmentCategory](#aifragmentcategory), [AICteQuery](#aictequery), [AeriesColumnMeta](#aeriescolumnmeta)
+- **Enums**: [CHARTTYPE](#charttype), [FragmentType](#fragmenttype)
+
+## Users and access
+
+Who can sign in and what they may see. Schools and classes are refreshed from Aeries at every sign-in (`lib/signinSync.ts`); the `added*` / `blocked*` fields on `User` are an admin's manual overrides on top.
 
 ### User
 
+| Column | Type | Null | Attributes | Notes |
+|---|---|---|---|---|
+| `id` | String |  | `@id` `@default(cuid())` |  |
+| `name` | String |  |  |  |
+| `email` | String |  | `@unique` |  |
+| `image` | String | yes |  |  |
+| `admin` | Boolean |  | `@default(false)` |  |
+| `createdAt` | DateTime |  | `@default(now())` |  |
+| `updatedAt` | DateTime |  | `@updatedAt` |  |
+| `lastLogin` | DateTime | yes |  |  |
+| `queryEdit` | Boolean |  | `@default(false)` |  |
+| `primaryRole` | String |  | `@default("USER")` | Machine name of a Role row. Written by the Aeries title sync for staff and by an admin for everyone else; the FK keeps it pointing at a real role. |
+| `emailVerified` | DateTime | yes |  |  |
+| `primarySchool` | Int | yes |  |  |
+| `psl` | Int | yes | `@unique` |  |
+| `activeSchool` | Int |  | `@default(0)` |  |
+| `activeDbYear` | Int |  | `@default(25)` | Aeries DB year (e.g., 25 = DST25000SLUSD for 2024-25) |
+| `manualSchool` | Int | yes |  |  |
+| `emulatingId` | String | yes |  | ID of user being emulated (null = not emulating) |
+| `blockedSchools` | String (Text) | yes |  | Manual overrides for access control. Comma-separated school codes to block (overrides Aeries) |
+| `addedSchools` | String (Text) | yes |  | Comma-separated school codes to add (supplements Aeries) |
+| `blockedRoles` | String (Text) | yes |  | Comma-separated roles to block |
+| `addedRoles` | String (Text) | yes |  | Comma-separated roles to add |
+| `caseloadStudents` | String (Text) | yes |  | Permanent IDs of the students on this person's caseload (special ed case managers), comma-separated. Counted as "their students" alongside their class rosters (lib/studentScope.ts) |
 
-| Column | Type | Nullable | Key | Default |
-|--------|------|----------|-----|---------|
-| `id` | String | NO | PK | cuid( |
-| `name` | String | NO |  | None |
-| `email` | String | NO |  | None |
-| `image` | String | YES |  | None |
-| `admin` | Boolean | NO |  | false |
-| `createdAt` | DateTime | NO |  | now( |
-| `updatedAt` | DateTime | NO |  | None |
-| `queryEdit` | Boolean | NO |  | false |
-| `primaryRole` | ROLE | NO |  | USER |
-| `emailVerified` | DateTime | YES |  | None |
-| `primarySchool` | Int | YES |  | None |
-| `psl` | Int | YES |  | None |
-| `activeSchool` | Int | NO |  | 0 |
-| `manualSchool` | Int | YES |  | None |
-| `emulatingId` | String | YES |  | None |
-| `blockedSchools` | String | YES |  | None |
-| `addedSchools` | String | YES |  | None |
-| `blockedRoles` | String | YES |  | None |
-| `addedRoles` | String | YES |  | None |
-| `favorites` | Query[] | NO |  | None |
-| `Account` | Account | YES |  | None |
-| `Authenticator` | Authenticator[] | NO |  | None |
-| `Session` | Session[] | NO |  | None |
-| `UserClass` | UserClass[] | NO |  | None |
-| `UserRole` | UserRole[] | NO |  | None |
-| `UserSchool` | UserSchool[] | NO |  | None |
-| `userRole` | Role[] | NO |  | None |
-| `school` | SchoolInfo[] | NO |  | None |
+Relations:
 
-**Primary Key:** id
+- `primaryRoleRef`: Role, via `primaryRole` → `role`, on delete Restrict
+- `favorites`: many Query
+- `Account`: optional Account
+- `Authenticator`: many Authenticator
+- `Session`: many Session
+- `UserClass`: many UserClass
+- `UserRole`: many UserRole
+- `UserSchool`: many UserSchool
+- `school`: many SchoolInfo
+- `preference`: optional UserPreference
+- `reportViews`: many ReportView
 
+Keys and indexes:
 
-*Source: `C:\Users\dmellons\projects\data-slusd\prisma\schema.prisma:10`*
-
-### Account
-
-
-| Column | Type | Nullable | Key | Default |
-|--------|------|----------|-----|---------|
-| `id` | String | NO | PK | cuid( |
-| `userId` | String | NO |  | None |
-| `type` | String | NO |  | None |
-| `provider` | String | NO |  | None |
-| `providerAccountId` | String | NO |  | None |
-| `refresh_token` | String | YES |  | None |
-| `access_token` | String | YES |  | None |
-| `expires_at` | Int | YES |  | None |
-| `token_type` | String | YES |  | None |
-| `scope` | String | YES |  | None |
-| `id_token` | String | YES |  | None |
-| `session_state` | String | YES |  | None |
-| `createdAt` | DateTime | NO |  | now( |
-| `refresh_token_expires_in` | Int | YES |  | None |
-| `updatedAt` | DateTime | NO |  | None |
-| `user` | User | NO | FK | None |
-
-**Primary Key:** id
-
-
-*Source: `C:\Users\dmellons\projects\data-slusd\prisma\schema.prisma:42`*
-
-### Session
-
-
-| Column | Type | Nullable | Key | Default |
-|--------|------|----------|-----|---------|
-| `id` | String | NO | PK | cuid( |
-| `sessionToken` | String | NO |  | None |
-| `userId` | String | NO |  | None |
-| `expires` | DateTime | NO |  | None |
-| `createdAt` | DateTime | NO |  | now( |
-| `updatedAt` | DateTime | NO |  | None |
-| `user` | User | NO | FK | None |
-
-**Primary Key:** id
-
-
-*Source: `C:\Users\dmellons\projects\data-slusd\prisma\schema.prisma:64`*
-
-### VerificationToken
-
-
-| Column | Type | Nullable | Key | Default |
-|--------|------|----------|-----|---------|
-| `identifier` | String | NO |  | None |
-| `token` | String | NO |  | None |
-| `expires` | DateTime | NO |  | None |
-
-
-
-*Source: `C:\Users\dmellons\projects\data-slusd\prisma\schema.prisma:76`*
-
-### Authenticator
-
-
-| Column | Type | Nullable | Key | Default |
-|--------|------|----------|-----|---------|
-| `credentialID` | String | NO |  | None |
-| `userId` | String | NO |  | None |
-| `providerAccountId` | String | NO |  | None |
-| `credentialPublicKey` | String | NO |  | None |
-| `counter` | Int | NO |  | None |
-| `credentialDeviceType` | String | NO |  | None |
-| `credentialBackedUp` | Boolean | NO |  | None |
-| `transports` | String | YES |  | None |
-| `user` | User | NO | FK | None |
-
-
-
-*Source: `C:\Users\dmellons\projects\data-slusd\prisma\schema.prisma:84`*
+- `@@index([emulatingId])`: For checking who is being emulated
+- `@@index([admin])`: For filtering admin users
+- `@@index([primaryRole])`: For role-based access control
 
 ### Role
 
-Role catalogue. `role` is the machine name the code and session compare
-against; `isSystem` rows are seeded from `lib/roles.ts` and cannot be deleted.
-Managed on the admin Roles tab (see `docs/roles-migration-2026-10.md`).
+Role catalogue. One row per role; `role` is the machine name the code and the session compare against (e.g. "SUPERADMIN"). System roles are seeded from lib/roles.ts and cannot be deleted; everything else is created by a super admin on the admin Roles tab (board members, outside partners, ...).
 
-| Column | Type | Nullable | Key | Default |
-|--------|------|----------|-----|---------|
-| `id` | String | NO | PK | cuid( |
-| `role` | String | NO | UNIQUE | None |
-| `label` | String | NO |  | "" |
-| `description` | String (TEXT) | YES |  | None |
-| `isSystem` | Boolean | NO |  | false |
-| `createdAt` | DateTime | NO |  | now( |
-| `updatedAt` | DateTime | NO |  | now( |
-| `UserRole` | UserRole[] | NO |  | None |
-| `QueryCategory` | QueryCategory[] | NO |  | None |
-| `queries` | Query[] | NO |  | None |
-| `primaryUsers` | User[] | NO |  | None |
+| Column | Type | Null | Attributes | Notes |
+|---|---|---|---|---|
+| `id` | String |  | `@id` `@default(cuid())` |  |
+| `role` | String |  | `@unique` |  |
+| `label` | String |  | `@default("")` |  |
+| `description` | String (Text) | yes |  |  |
+| `isSystem` | Boolean |  | `@default(false)` |  |
+| `createdAt` | DateTime |  | `@default(now())` |  |
+| `updatedAt` | DateTime |  | `@default(now())` `@updatedAt` |  |
+| `startPage` | String (VarChar(40)) | yes |  | Nav page key (lib/navPages) that users with this primary role open first; null = home |
+| `dataScope` | String (VarChar(20)) |  | `@default("inherit")` | How much student data the role gives: "inherit" (says nothing), "school" or "classroom" (lib/dataScope.ts) |
 
-**Primary Key:** id
+Relations:
 
-
-*Source: `C:\Users\dmellons\projects\data-slusd\prisma\schema.prisma:98`*
-
-### SchoolInfo
-
-
-| Column | Type | Nullable | Key | Default |
-|--------|------|----------|-----|---------|
-| `id` | String | NO | PK | cuid( |
-| `sc` | String | NO |  | None |
-| `name` | String | NO |  | None |
-| `logo` | String | YES |  | None |
-| `UserSchool` | UserSchool[] | NO |  | None |
-| `users` | User[] | NO |  | None |
-
-**Primary Key:** id
-
-
-*Source: `C:\Users\dmellons\projects\data-slusd\prisma\schema.prisma:110`*
-
-### UserSchool
-
-
-| Column | Type | Nullable | Key | Default |
-|--------|------|----------|-----|---------|
-| `userId` | String | NO |  | None |
-| `schoolSc` | String | NO |  | None |
-| `school` | SchoolInfo | NO | FK | None |
-| `user` | User | NO | FK | None |
-
-
-
-*Source: `C:\Users\dmellons\projects\data-slusd\prisma\schema.prisma:119`*
+- `UserRole`: many UserRole
+- `QueryCategory`: many QueryCategory
+- `queries`: many Query
+- `primaryUsers`: many User
 
 ### UserRole
 
+| Column | Type | Null | Attributes | Notes |
+|---|---|---|---|---|
+| `userId` | String |  |  |  |
+| `roleId` | String |  |  |  |
 
-| Column | Type | Nullable | Key | Default |
-|--------|------|----------|-----|---------|
-| `userId` | String | NO |  | None |
-| `roleId` | String | NO |  | None |
-| `role` | Role | NO | FK | None |
-| `user` | User | NO | FK | None |
+Relations:
 
+- `role`: Role, via `roleId` → `id`
+- `user`: User, via `userId` → `id`, on delete Cascade
 
+Keys and indexes:
 
-*Source: `C:\Users\dmellons\projects\data-slusd\prisma\schema.prisma:129`*
+- `@@id([userId, roleId])`
+- `@@index([roleId], map: "UserRole_roleId_fkey")`
 
-### UserClass
+### SchoolInfo
 
+| Column | Type | Null | Attributes | Notes |
+|---|---|---|---|---|
+| `id` | String |  | `@id` `@default(cuid())` |  |
+| `sc` | String |  | `@unique` |  |
+| `name` | String |  |  |  |
+| `logo` | String | yes |  |  |
 
-| Column | Type | Nullable | Key | Default |
-|--------|------|----------|-----|---------|
-| `classId` | String | NO |  | None |
-| `userId` | String | NO |  | None |
-| `class` | Class | NO | FK | None |
-| `user` | User | NO | FK | None |
+Relations:
 
+- `UserSchool`: many UserSchool
+- `users`: many User
 
+### UserSchool
 
-*Source: `C:\Users\dmellons\projects\data-slusd\prisma\schema.prisma:139`*
+| Column | Type | Null | Attributes | Notes |
+|---|---|---|---|---|
+| `userId` | String |  |  |  |
+| `schoolSc` | String |  |  |  |
+
+Relations:
+
+- `school`: SchoolInfo, via `schoolSc` → `id`
+- `user`: User, via `userId` → `id`, on delete Cascade
+
+Keys and indexes:
+
+- `@@id([userId, schoolSc])`
+- `@@index([schoolSc], map: "UserSchool_schoolSc_fkey")`
 
 ### Class
 
+| Column | Type | Null | Attributes | Notes |
+|---|---|---|---|---|
+| `id` | String |  | `@id` `@default(cuid())` |  |
+| `sc` | Int |  |  |  |
+| `tn` | Int |  |  |  |
+| `psl` | Int |  |  |  |
+| `email` | String | yes |  |  |
+| `StaffID2` | Int | yes |  |  |
+| `StaffID3` | Int | yes |  |  |
+| `activeOverride` | Boolean |  | `@default(false)` |  |
 
-| Column | Type | Nullable | Key | Default |
-|--------|------|----------|-----|---------|
-| `id` | String | NO | PK | cuid( |
-| `sc` | Int | NO |  | None |
-| `tn` | Int | NO |  | None |
-| `psl` | Int | NO |  | None |
-| `email` | String | YES |  | None |
-| `StaffID2` | Int | YES |  | None |
-| `StaffID3` | Int | YES |  | None |
-| `activeOverride` | Boolean | NO |  | false |
-| `UserClass` | UserClass[] | NO |  | None |
+Relations:
 
-**Primary Key:** id
+- `UserClass`: many UserClass
 
+Keys and indexes:
 
-*Source: `C:\Users\dmellons\projects\data-slusd\prisma\schema.prisma:149`*
+- `@@unique([sc, tn, psl])`: Prevent duplicate class rows on concurrent teacher sync
+- `@@index([email])`: For looking up classes by teacher email
+- `@@index([sc, tn])`: For composite lookups by school and teacher number
+
+### UserClass
+
+| Column | Type | Null | Attributes | Notes |
+|---|---|---|---|---|
+| `classId` | String |  |  |  |
+| `userId` | String |  |  |  |
+
+Relations:
+
+- `class`: Class, via `classId` → `id`, on delete Cascade
+- `user`: User, via `userId` → `id`, on delete Cascade
+
+Keys and indexes:
+
+- `@@id([userId, classId])`
+- `@@index([classId], map: "UserClass_classId_fkey")`
+
+## Auth.js
+
+Managed by the NextAuth Prisma adapter. Sessions are database sessions, looked up on every request.
+
+### Account
+
+| Column | Type | Null | Attributes | Notes |
+|---|---|---|---|---|
+| `id` | String |  | `@id` `@default(cuid())` |  |
+| `userId` | String |  | `@unique` |  |
+| `type` | String |  |  |  |
+| `provider` | String |  |  |  |
+| `providerAccountId` | String |  |  |  |
+| `refresh_token` | String (Text) | yes |  |  |
+| `access_token` | String (Text) | yes |  |  |
+| `expires_at` | Int | yes |  |  |
+| `token_type` | String | yes |  |  |
+| `scope` | String | yes |  |  |
+| `id_token` | String (Text) | yes |  |  |
+| `session_state` | String | yes |  |  |
+| `createdAt` | DateTime |  | `@default(now())` |  |
+| `refresh_token_expires_in` | Int | yes |  |  |
+| `updatedAt` | DateTime |  | `@updatedAt` |  |
+
+Relations:
+
+- `user`: User, via `userId` → `id`
+
+Keys and indexes:
+
+- `@@unique([provider, providerAccountId])`
+- `@@index([userId])`
+
+### Session
+
+| Column | Type | Null | Attributes | Notes |
+|---|---|---|---|---|
+| `id` | String |  | `@id` `@default(cuid())` |  |
+| `sessionToken` | String |  | `@unique` |  |
+| `userId` | String |  |  |  |
+| `expires` | DateTime |  |  |  |
+| `createdAt` | DateTime |  | `@default(now())` |  |
+| `updatedAt` | DateTime |  | `@updatedAt` |  |
+
+Relations:
+
+- `user`: User, via `userId` → `id`
+
+Keys and indexes:
+
+- `@@index([userId])`
+- `@@index([expires])`: For cleaning up expired sessions
+
+### VerificationToken
+
+| Column | Type | Null | Attributes | Notes |
+|---|---|---|---|---|
+| `identifier` | String |  |  |  |
+| `token` | String |  |  |  |
+| `expires` | DateTime |  |  |  |
+
+Keys and indexes:
+
+- `@@unique([identifier, token])`
+
+### Authenticator
+
+| Column | Type | Null | Attributes | Notes |
+|---|---|---|---|---|
+| `credentialID` | String |  | `@unique` |  |
+| `userId` | String |  |  |  |
+| `providerAccountId` | String |  |  |  |
+| `credentialPublicKey` | String |  |  |  |
+| `counter` | Int |  |  |  |
+| `credentialDeviceType` | String |  |  |  |
+| `credentialBackedUp` | Boolean |  |  |  |
+| `transports` | String | yes |  |  |
+
+Relations:
+
+- `user`: User, via `userId` → `id`
+
+Keys and indexes:
+
+- `@@id([userId, credentialID])`
+
+## Reports
+
+Saved SQL reports and their categories. The SQL runs against Aeries, not MySQL; see `lib/aeries.ts` for the `@@sc` / `@@asc` / `@@psc` / `@@mystudents(...)` / `@@myclasses(...)` placeholders.
 
 ### Query
 
+| Column | Type | Null | Attributes | Notes |
+|---|---|---|---|---|
+| `id` | String |  | `@id` `@default(cuid())` |  |
+| `query` | String (Text) |  |  |  |
+| `name` | String |  |  |  |
+| `label` | String |  | `@unique` |  |
+| `createdBy` | String |  |  |  |
+| `description` | String (Text) |  |  |  |
+| `publicQuery` | Boolean |  | `@default(false)` |  |
+| `districtWide` | Boolean |  | `@default(false)` | Marked on purpose as the same for everyone who may open it. Without this, a report whose SQL has no school or student placeholder runs for admins only (lib/dataScope.ts reportScopeAllows) |
+| `categoryId` | String | yes |  |  |
+| `hiddenCols` | String |  | `@default("")` |  |
+| `totalColumns` | String (Text) | yes |  | Phase 3: comma-separated totals footer spec, e.g. "# UPP, Total, UPP %:ratio(# UPP,Total)" (see lib/reportTotals.ts) |
+| `chart` | Boolean |  | `@default(false)` |  |
+| `chartXKey` | String | yes |  |  |
+| `chartYKey` | String | yes |  |  |
+| `chartTypeKey` | String | yes |  |  |
+| `chartStackKey` | Boolean |  | `@default(false)` |  |
+| `widgetLinkOverride` | String | yes |  |  |
+| `chartSeriesOverride` | String | yes |  |  |
 
-| Column | Type | Nullable | Key | Default |
-|--------|------|----------|-----|---------|
-| `id` | String | NO | PK | cuid( |
-| `query` | String | NO |  | None |
-| `name` | String | NO |  | None |
-| `label` | String | NO |  | None |
-| `createdBy` | String | NO |  | None |
-| `description` | String | NO |  | None |
-| `publicQuery` | Boolean | NO |  | false |
-| `categoryId` | String | YES |  | None |
-| `hiddenCols` | String | NO |  | "" |
-| `chart` | Boolean | NO |  | false |
-| `chartXKey` | String | YES |  | None |
-| `chartYKey` | String | YES |  | None |
-| `chartTypeKey` | String | YES |  | None |
-| `chartStackKey` | Boolean | NO |  | false |
-| `widgetLinkOverride` | String | YES |  | None |
-| `chartSeriesOverride` | String | YES |  | None |
-| `Chart` | Chart[] | NO |  | None |
-| `category` | QueryCategory | YES | FK | None |
-| `roles` | Role[] | NO |  | None |
-| `User` | User[] | NO |  | None |
+Relations:
 
-**Primary Key:** id
+- `Chart`: many Chart
+- `category`: optional QueryCategory, via `categoryId` → `id`
+- `roles`: many Role
+- `User`: many User
+- `reportViews`: many ReportView
 
+Keys and indexes:
 
-*Source: `C:\Users\dmellons\projects\data-slusd\prisma\schema.prisma:161`*
+- `@@index([categoryId], map: "Query_categoryId_fkey")`
+- `@@index([publicQuery])`: For filtering public/private queries
+- `@@index([chart])`: For filtering chart queries
 
 ### QueryCategory
 
+| Column | Type | Null | Attributes | Notes |
+|---|---|---|---|---|
+| `id` | String |  | `@id` `@default(cuid())` |  |
+| `label` | String |  | `@unique` |  |
+| `value` | String |  | `@unique` |  |
+| `sort` | Int |  | `@default(0)` |  |
 
-| Column | Type | Nullable | Key | Default |
-|--------|------|----------|-----|---------|
-| `id` | String | NO | PK | cuid( |
-| `label` | String | NO |  | None |
-| `value` | String | NO |  | None |
-| `sort` | Int | NO |  | 0 |
-| `queries` | Query[] | NO |  | None |
-| `roles` | Role[] | NO |  | None |
+Relations:
 
-**Primary Key:** id
-
-
-*Source: `C:\Users\dmellons\projects\data-slusd\prisma\schema.prisma:186`*
+- `queries`: many Query
+- `roles`: many Role
 
 ### Chart
 
+| Column | Type | Null | Attributes | Notes |
+|---|---|---|---|---|
+| `id` | String |  | `@id` `@default(cuid())` |  |
+| `type` | [CHARTTYPE](#charttype) |  |  |  |
+| `title` | String |  |  |  |
+| `chartConfig` | Json |  |  |  |
+| `queryId` | String |  |  |  |
 
-| Column | Type | Nullable | Key | Default |
-|--------|------|----------|-----|---------|
-| `id` | String | NO | PK | cuid( |
-| `type` | CHARTTYPE | NO |  | None |
-| `title` | String | NO |  | None |
-| `chartConfig` | Json | NO |  | None |
-| `queryId` | String | NO |  | None |
-| `query` | Query | NO | FK | None |
+Relations:
 
-**Primary Key:** id
+- `query`: Query, via `queryId` → `id`
 
+Keys and indexes:
 
-*Source: `C:\Users\dmellons\projects\data-slusd\prisma\schema.prisma:195`*
+- `@@index([queryId], map: "Chart_queryId_fkey")`
+
+### ReportView
+
+A named way of looking at one report, saved by one user: grid layout, filters, tab and chart type (lib/reportViews.ts). Private to its owner.
+
+| Column | Type | Null | Attributes | Notes |
+|---|---|---|---|---|
+| `id` | String |  | `@id` `@default(cuid())` |  |
+| `userId` | String |  |  |  |
+| `queryId` | String |  |  |  |
+| `name` | String (VarChar(80)) |  |  |  |
+| `state` | Json |  |  |  |
+| `isDefault` | Boolean |  | `@default(false)` | Applied when the user opens the report; at most one per user and report (kept by the save action) |
+| `createdAt` | DateTime |  | `@default(now())` |  |
+| `updatedAt` | DateTime |  | `@updatedAt` |  |
+
+Relations:
+
+- `user`: User, via `userId` → `id`, on delete Cascade
+- `query`: Query, via `queryId` → `id`, on delete Cascade
+
+Keys and indexes:
+
+- `@@unique([userId, queryId, name])`
+- `@@index([queryId])`
+
+## User preferences
+
+Each user's own choices. Saving is refused while an admin is emulating someone.
+
+### UserPreference
+
+What one user has chosen for themselves: how their home page is laid out, the order of their favourite reports and the page they start on. One row per user, made the first time they change something; every field falls back to a default when null.
+
+| Column | Type | Null | Attributes | Notes |
+|---|---|---|---|---|
+| `userId` | String |  | `@id` |  |
+| `home` | Json | yes |  | Home page layout (lib/homePrefs.ts): section order and visibility, snapshot cards |
+| `favoriteOrder` | Json | yes |  | Report ids in the order the user arranged their favourites |
+| `startPage` | String (VarChar(40)) | yes |  | Nav page key (lib/navPages) to open first; null = the role default, then home |
+| `createdAt` | DateTime |  | `@default(now())` |  |
+| `updatedAt` | DateTime |  | `@updatedAt` |  |
+
+Relations:
+
+- `user`: User, via `userId` → `id`, on delete Cascade
+
+## Grade distribution
 
 ### GradeDistribution
 
+Grade Distribution: one row per student mark, copied from Aeries by the sync on the grade distribution page (lib/syncGradeDistribution.ts).
 
-| Column | Type | Nullable | Key | Default |
-|--------|------|----------|-----|---------|
-| `id` | String | NO | PK | cuid( |
-| `source` | String | YES |  | None |
-| `schoolYear` | String | NO |  | None |
-| `sc` | Int | NO |  | None |
-| `studentId` | String | NO |  | None |
-| `studentNumber` | String | NO |  | None |
-| `grade` | String | YES |  | None |
-| `gender` | String | YES |  | None |
-| `period` | String | YES |  | None |
-| `departmentCode` | String | YES |  | None |
-| `course` | String | YES |  | None |
-| `divisionCode` | String | YES |  | None |
-| `courseNumber` | String | YES |  | None |
-| `courseTitle` | String | YES |  | None |
-| `teacherNumber` | String | NO |  | None |
-| `section` | String | YES |  | None |
-| `term` | String | NO |  | None |
-| `mark` | String | NO |  | None |
-| `teacherName` | String | NO |  | None |
-| `specialEd` | String | YES |  | None |
-| `ell` | String | YES |  | None |
-| `ard` | String | YES |  | None |
-| `dli` | String | YES |  | None |
-| `createdAt` | DateTime | NO |  | now( |
-| `updatedAt` | DateTime | NO |  | None |
+| Column | Type | Null | Attributes | Notes |
+|---|---|---|---|---|
+| `id` | String |  | `@id` `@default(cuid())` |  |
+| `source` | String | yes |  |  |
+| `schoolYear` | String (VarChar(50)) |  |  |  |
+| `sc` | Int |  |  | School Code |
+| `studentId` | String (VarChar(50)) |  |  | Student ID |
+| `studentNumber` | String |  |  | Student Number (SN) |
+| `grade` | String | yes |  | GR |
+| `gender` | String | yes |  | GE |
+| `period` | String (VarChar(10)) | yes |  | PD |
+| `departmentCode` | String | yes |  | DEPT_CODE |
+| `course` | String | yes |  | CO (Not used) |
+| `divisionCode` | String | yes |  | DC |
+| `courseNumber` | String | yes |  | CN |
+| `courseTitle` | String (VarChar(100)) | yes |  | CO |
+| `teacherNumber` | String (VarChar(20)) |  |  | TN |
+| `section` | String (VarChar(10)) | yes |  | SE |
+| `term` | String (VarChar(10)) |  |  |  |
+| `mark` | String |  |  |  |
+| `teacherName` | String |  |  | TE |
+| `specialEd` | String | yes |  |  |
+| `ell` | String | yes |  | English Language Learner |
+| `ard` | String | yes |  | American Race/Ethnicity |
+| `dli` | String | yes |  | Dual Language Student |
+| `createdAt` | DateTime |  | `@default(now())` |  |
+| `updatedAt` | DateTime |  | `@updatedAt` |  |
 
-**Primary Key:** id
+Keys and indexes:
 
+- `@@unique([studentId, sc, term, courseTitle, section, period, teacherNumber])`: Unique constraint to prevent duplicate enrollments A student can only have one grade per unique combination of these fields
+- `@@index([sc, teacherNumber, term, mark])`: Indexes for faster queries
+- `@@index([schoolYear, sc])`
+- `@@index([studentId, term])`
+- `@@index([sc, ell, term])`: Smaller composite indexes for demographic filter queries
+- `@@index([sc, specialEd, term])`
+- `@@index([sc, ard, term])`
+- `@@index([sc, gender, term])`
+- `@@index([sc, term, courseTitle])`: Index for course-based queries
+- `@@index([sc, term, departmentCode])`: Index for department-based queries
 
-*Source: `C:\Users\dmellons\projects\data-slusd\prisma\schema.prisma:209`*
+## Admin, settings and audit
 
-### TeacherGradeSummary
+### AppSetting
 
+Application-wide settings (key-value store)
 
-| Column | Type | Nullable | Key | Default |
-|--------|------|----------|-----|---------|
+| Column | Type | Null | Attributes | Notes |
+|---|---|---|---|---|
+| `key` | String |  | `@id` | e.g., "defaultDbYear", "maintenanceMode" |
+| `value` | String (Text) |  |  | JSON-encoded value; Text because the page access setting outgrows VARCHAR(191) |
+| `label` | String | yes |  | Human-readable label for admin UI |
+| `updatedAt` | DateTime |  | `@updatedAt` |  |
+| `updatedBy` | String | yes |  | User ID who last updated |
 
+### AdminAuditLog
 
+Phase 5 (finding U8): who changed what through the admin tools. Written by lib/auditLog.ts; read on the Audit tab (super admins).
 
-*Source: `C:\Users\dmellons\projects\data-slusd\prisma\schema.prisma:252`*
+| Column | Type | Null | Attributes | Notes |
+|---|---|---|---|---|
+| `id` | String |  | `@id` `@default(cuid())` |  |
+| `createdAt` | DateTime |  | `@default(now())` |  |
+| `actorId` | String |  |  |  |
+| `actorEmail` | String | yes |  |  |
+| `action` | String |  |  | e.g. "query.update", "user.delete" |
+| `entity` | String |  |  | "Query" \| "QueryCategory" \| "User" \| "AIFragment" |
+| `entityId` | String | yes |  |  |
+| `before` | Json | yes |  |  |
+| `after` | Json | yes |  |  |
+
+Keys and indexes:
+
+- `@@index([createdAt])`
+- `@@index([entity, entityId])`
+- `@@index([actorId])`
+
+### EmulationLog
+
+Audit trail for admin user-emulation actions (compliance requirement for a student-data system). One row per start/stop event.
+
+| Column | Type | Null | Attributes | Notes |
+|---|---|---|---|---|
+| `id` | String |  | `@id` `@default(cuid())` |  |
+| `createdAt` | DateTime |  | `@default(now())` |  |
+| `action` | String |  |  | "start" \| "stop" |
+| `realUserId` | String |  |  | the admin performing the action |
+| `realUserEmail` | String | yes |  |  |
+| `targetUserId` | String | yes |  | the user being emulated (null on stop) |
+| `targetUserEmail` | String | yes |  |  |
+
+Keys and indexes:
+
+- `@@index([realUserId])`
+- `@@index([targetUserId])`
+- `@@index([createdAt])`
+
+## AI query (legacy fragment engine)
+
+Data for the retired fragment-composition AI query. `/api/ai-query/generate` now returns 410; the live AI query writes T-SQL against the Aeries `llm_*` views instead (`lib/ai-query/`, `docs/llm-views-schema.md`). The tables and the admin Fragments grid remain until a cleanup removes them.
 
 ### AIFragment
 
+AI Query Builder Fragment Models
 
-| Column | Type | Nullable | Key | Default |
-|--------|------|----------|-----|---------|
-| `id` | String | NO | PK | cuid( |
-| `fragmentId` | String | NO |  | None |
-| `name` | String | NO |  | None |
-| `description` | String | NO |  | None |
-| `snippet` | String | NO |  | None |
-| `type` | FragmentType | NO |  | None |
-| `categoryId` | String | NO |  | None |
-| `subcategory` | String | NO |  | None |
-| `tables` | String | NO |  | "[]" |
-| `dependencies` | String | NO |  | "[]" |
-| `conflicts` | String | NO |  | "[]" |
-| `parameters` | String | NO |  | "[]" |
-| `outputColumns` | String | NO |  | "[]" |
-| `tags` | String | NO |  | "[]" |
-| `isActive` | Boolean | NO |  | true |
-| `sortOrder` | Int | NO |  | 0 |
-| `createdAt` | DateTime | NO |  | now( |
-| `updatedAt` | DateTime | NO |  | None |
-| `category` | AIFragmentCategory | NO | FK | None |
+| Column | Type | Null | Attributes | Notes |
+|---|---|---|---|---|
+| `id` | String |  | `@id` `@default(cuid())` |  |
+| `fragmentId` | String |  | `@unique` | e.g., "students_base", "school_jefferson" |
+| `name` | String |  |  | Display name |
+| `description` | String (Text) |  |  |  |
+| `snippet` | String (Text) |  |  | SQL snippet |
+| `type` | [FragmentType](#fragmenttype) |  |  | base, filter, join, aggregation, order, column |
+| `categoryId` | String |  |  |  |
+| `subcategory` | String |  |  |  |
+| `tables` | String |  | `@default("[]")` | JSON array of table names |
+| `dependencies` | String |  | `@default("[]")` | JSON array of fragment IDs this depends on |
+| `conflicts` | String |  | `@default("[]")` | JSON array of fragment IDs this conflicts with |
+| `parameters` | String |  | `@default("[]")` | JSON array of parameter definitions |
+| `outputColumns` | String |  | `@default("[]")` | JSON array of output column names |
+| `tags` | String |  | `@default("[]")` | JSON array of search tags |
+| `isActive` | Boolean |  | `@default(true)` |  |
+| `sortOrder` | Int |  | `@default(0)` |  |
+| `createdAt` | DateTime |  | `@default(now())` |  |
+| `updatedAt` | DateTime |  | `@updatedAt` |  |
 
-**Primary Key:** id
+Relations:
 
+- `category`: AIFragmentCategory, via `categoryId` → `id`
 
-*Source: `C:\Users\dmellons\projects\data-slusd\prisma\schema.prisma:322`*
+Keys and indexes:
+
+- `@@index([categoryId])`
+- `@@index([type])`
+- `@@index([isActive])`
 
 ### AIFragmentCategory
 
+| Column | Type | Null | Attributes | Notes |
+|---|---|---|---|---|
+| `id` | String |  | `@id` `@default(cuid())` |  |
+| `name` | String |  | `@unique` | e.g., "base_queries", "school_filters" |
+| `displayName` | String |  |  | e.g., "Base Queries", "School Filters" |
+| `description` | String (Text) | yes |  |  |
+| `sortOrder` | Int |  | `@default(0)` |  |
+| `isActive` | Boolean |  | `@default(true)` |  |
+| `createdAt` | DateTime |  | `@default(now())` |  |
+| `updatedAt` | DateTime |  | `@updatedAt` |  |
 
-| Column | Type | Nullable | Key | Default |
-|--------|------|----------|-----|---------|
-| `id` | String | NO | PK | cuid( |
-| `name` | String | NO |  | None |
-| `displayName` | String | NO |  | None |
-| `description` | String | YES |  | None |
-| `sortOrder` | Int | NO |  | 0 |
-| `isActive` | Boolean | NO |  | true |
-| `createdAt` | DateTime | NO |  | now( |
-| `updatedAt` | DateTime | NO |  | None |
-| `fragments` | AIFragment[] | NO |  | None |
+Relations:
 
-**Primary Key:** id
+- `fragments`: many AIFragment
 
+Keys and indexes:
 
-*Source: `C:\Users\dmellons\projects\data-slusd\prisma\schema.prisma:348`*
+- `@@index([isActive])`: For filtering active categories
 
 ### AICteQuery
 
+CTE (Common Table Expression) queries for AI Query Builder These are reusable WITH clauses that can be joined to main queries
 
-| Column | Type | Nullable | Key | Default |
-|--------|------|----------|-----|---------|
-| `id` | String | NO | PK | cuid( |
-| `cteId` | String | NO |  | None |
-| `name` | String | NO |  | None |
-| `description` | String | NO |  | None |
-| `cteSql` | String | NO |  | None |
-| `joinColumn` | String | NO |  | None |
-| `outputColumns` | String | NO |  | None |
-| `tables` | String | NO |  | "[]" |
-| `tags` | String | NO |  | "[]" |
-| `isActive` | Boolean | NO |  | true |
-| `sortOrder` | Int | NO |  | 0 |
-| `createdAt` | DateTime | NO |  | now( |
-| `updatedAt` | DateTime | NO |  | None |
+| Column | Type | Null | Attributes | Notes |
+|---|---|---|---|---|
+| `id` | String |  | `@id` `@default(cuid())` |  |
+| `cteId` | String |  | `@unique` | e.g., "sped_students", "ell_current" |
+| `name` | String |  |  | Display name e.g., "Special Education Students" |
+| `description` | String (Text) |  |  | English description of what this CTE returns |
+| `cteSql` | String (Text) |  |  | The actual CTE SQL (WITH clause content) |
+| `joinColumn` | String |  |  | Column to join on, e.g., "ID" (student ID) |
+| `outputColumns` | String (Text) |  |  | JSON array of column definitions with names and descriptions |
+| `tables` | String |  | `@default("[]")` | JSON array of Aeries tables used |
+| `tags` | String |  | `@default("[]")` | JSON array for search/categorization |
+| `isActive` | Boolean |  | `@default(true)` |  |
+| `sortOrder` | Int |  | `@default(0)` |  |
+| `createdAt` | DateTime |  | `@default(now())` |  |
+| `updatedAt` | DateTime |  | `@updatedAt` |  |
 
-**Primary Key:** id
+Keys and indexes:
 
-
-*Source: `C:\Users\dmellons\projects\data-slusd\prisma\schema.prisma:371`*
+- `@@index([isActive])`
 
 ### AeriesColumnMeta
 
+Column metadata for documenting Aeries tables
 
-| Column | Type | Nullable | Key | Default |
-|--------|------|----------|-----|---------|
-| `id` | String | NO | PK | cuid( |
-| `tableName` | String | NO |  | None |
-| `columnName` | String | NO |  | None |
-| `displayName` | String | NO |  | None |
-| `description` | String | YES |  | None |
-| `dataType` | String | YES |  | None |
-| `exampleValues` | String | YES |  | None |
-| `isActive` | Boolean | NO |  | true |
-| `createdAt` | DateTime | NO |  | now( |
-| `updatedAt` | DateTime | NO |  | None |
+| Column | Type | Null | Attributes | Notes |
+|---|---|---|---|---|
+| `id` | String |  | `@id` `@default(cuid())` |  |
+| `tableName` | String |  |  | e.g., "STU", "CSE", "PGM" |
+| `columnName` | String |  |  | e.g., "SC", "GR", "SP" |
+| `displayName` | String |  |  | e.g., "School Code", "Grade", "Special Ed Flag" |
+| `description` | String (Text) | yes |  | Longer description |
+| `dataType` | String | yes |  | e.g., "INT", "VARCHAR", "DATE" |
+| `exampleValues` | String | yes |  | e.g., "Y, N" or "2, 3, 4 (school codes)" |
+| `isActive` | Boolean |  | `@default(true)` |  |
+| `createdAt` | DateTime |  | `@default(now())` |  |
+| `updatedAt` | DateTime |  | `@updatedAt` |  |
 
-**Primary Key:** id
+Keys and indexes:
 
+- `@@unique([tableName, columnName])`
+- `@@index([tableName])`
 
-*Source: `C:\Users\dmellons\projects\data-slusd\prisma\schema.prisma:390`*
+## Enums
 
+### CHARTTYPE
 
+Values: `BAR`, `LINE`, `AREA`, `SCATTER`, `BUBBLE`, `PIE`, `DONUT`
 
+### FragmentType
 
-
-## Query Patterns in Code
-
-### By Framework
-
-
-| Framework | SELECT | INSERT | UPDATE | DELETE |
-|-----------|--------|--------|--------|--------|
-| prisma | 20 | 0 | 4 | 14 |
-| raw | 23 | 4 | 12 | 1 |
-| sqlalchemy | 17 | 4 | 15 | 3 |
-
-### Tables Referenced
-
-| Table | Operations | Files |
-|-------|------------|-------|
-| `User` | OTHER | C:\Users\dmellons\projects\data-slusd\auth.ts, C:\Users\dmellons\projects\data-slusd\.next\server\app\page.js, C:\Users\dmellons\projects\data-slusd\.next\server\app\admin\page.js... |
-| `SQL` | OTHER | C:\Users\dmellons\projects\data-slusd\test-grade-sync.ts, C:\Users\dmellons\projects\data-slusd\lib\syncGradeDistribution.ts |
-| `tch` | OTHER | C:\Users\dmellons\projects\data-slusd\lib\aeries.ts, C:\Users\dmellons\projects\data-slusd\.next\server\app\page.js, C:\Users\dmellons\projects\data-slusd\.next\server\app\admin\page.js... |
-| `the` | OTHER | C:\Users\dmellons\projects\data-slusd\lib\formActions.ts, C:\Users\dmellons\projects\data-slusd\lib\query-composer.ts, C:\Users\dmellons\projects\data-slusd\app\api\ai-query\generate\route.ts... |
-| `GradeDistribution` | OTHER | C:\Users\dmellons\projects\data-slusd\lib\prismaActions.ts, C:\Users\dmellons\projects\data-slusd\lib\syncGradeDistribution.ts |
-| `for` | OTHER | C:\Users\dmellons\projects\data-slusd\lib\query-composer.ts |
-| `filters` | OTHER | C:\Users\dmellons\projects\data-slusd\lib\query-composer.ts |
-| `of` | OTHER | C:\Users\dmellons\projects\data-slusd\lib\query-composer.ts |
-| `STF` | OTHER | C:\Users\dmellons\projects\data-slusd\lib\signinMiddleware.ts, C:\Users\dmellons\projects\data-slusd\.next\server\app\page.js, C:\Users\dmellons\projects\data-slusd\.next\server\app\admin\page.js... |
-| `Aeries` | OTHER | C:\Users\dmellons\projects\data-slusd\lib\signinMiddleware.ts, C:\Users\dmellons\projects\data-slusd\.next\server\app\page.js, C:\Users\dmellons\projects\data-slusd\.next\server\app\admin\page.js... |
-| `USR` | OTHER | C:\Users\dmellons\projects\data-slusd\lib\signinMiddleware.ts, C:\Users\dmellons\projects\data-slusd\.next\server\app\page.js, C:\Users\dmellons\projects\data-slusd\.next\server\app\admin\page.js... |
-| `DB` | OTHER | C:\Users\dmellons\projects\data-slusd\lib\signinMiddleware.ts, C:\Users\dmellons\projects\data-slusd\.next\server\app\page.js, C:\Users\dmellons\projects\data-slusd\.next\server\app\admin\page.js... |
-| `STU` | OTHER, SELECT | C:\Users\dmellons\projects\data-slusd\scripts\update-fragments.ts, C:\Users\dmellons\projects\data-slusd\.next\server\app\page.js, C:\Users\dmellons\projects\data-slusd\.next\server\app\admin\page.js... |
-| `COD` | OTHER | C:\Users\dmellons\projects\data-slusd\scripts\update-fragments.ts |
-| `clause` | OTHER | C:\Users\dmellons\projects\data-slusd\app\api\ai-query\generate\route.ts |
-| `real` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\app\page.js, C:\Users\dmellons\projects\data-slusd\.next\server\app\admin\page.js, C:\Users\dmellons\projects\data-slusd\.next\server\app\ai-query\page.js... |
-| `webpack` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\app\page.js, C:\Users\dmellons\projects\data-slusd\.next\server\app\admin\page.js, C:\Users\dmellons\projects\data-slusd\.next\server\app\ai-query\page.js... |
-| `ssgCacheKey` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\app\page.js, C:\Users\dmellons\projects\data-slusd\.next\server\app\admin\page.js, C:\Users\dmellons\projects\data-slusd\.next\server\app\ai-query\page.js... |
-| `being` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\app\page.js, C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-community.js, C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-enterprise.js... |
-| `a` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@azure.js, C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-community.js, C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-enterprise.js... |
-| `some` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@azure.js |
-| `acquireTokenSilent` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@azure.js |
-| `requesting` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@azure.js |
-| `local` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@azure.js |
-| `and` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@azure.js |
-| `network` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@azure.js |
-| `cache` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@azure.js, C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-community.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\webpack.js... |
-| `key` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@azure.js |
-| `extraQueryParameters` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@azure.js |
-| `request` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@azure.js, C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\next-auth.js |
-| `memory` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@azure.js |
-| `an` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@azure.js, C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\readable-stream.js |
-| `certificate` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@azure.js |
-| `within` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@azure.js, C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\tedious.js |
-| `ADFS` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@azure.js |
-| `each` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@azure.js |
-| `server` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@azure.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app-pages-internals.js |
-| `IdToken` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@azure.js |
-| `interface` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@azure.js |
-| `AccountInfo` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@azure.js |
-| `account` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@azure.js |
-| `response` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@azure.js |
-| `set` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@azure.js |
-| `space` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@azure.js |
-| `array` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@azure.js |
-| `user` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@azure.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\main-app.js |
-| `given` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@azure.js |
-| `disk` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@azure.js |
-| `newState` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@azure.js |
-| `ADAL` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@azure.js |
-| `overflowing` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@floating-ui.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\page.js... |
-| `having` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\@radix-ui.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\page.js |
-| `one` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-charts-community.js, C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-enterprise.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js... |
-| `theme` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-charts-community.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\page.js... |
-| `pool` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-charts-community.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\page.js... |
-| `trying` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-community.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\admin\page.js... |
-| `creating` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-community.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\admin\page.js... |
-| `their` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-community.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\admin\page.js... |
-| `dom` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-community.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\admin\page.js... |
-| `SyncService` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-community.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\admin\page.js... |
-| `moving` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-community.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\admin\page.js... |
-| `following` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-community.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\admin\page.js... |
-| `position` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-community.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\admin\page.js... |
-| `DOM` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-community.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\admin\page.js... |
-| `API` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-community.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\admin\page.js... |
-| `Grid` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-community.js, C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-enterprise.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js... |
-| `event` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-community.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\admin\page.js... |
-| `filter` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-community.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\admin\page.js... |
-| `inside` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-community.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\main-app.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js... |
-| `Operator` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-enterprise.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js |
-| `childrenMapped` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-enterprise.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js |
-| `childrenAfterGroup` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-enterprise.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js |
-| `all` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-enterprise.js, C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\mssql.js, C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\next.js... |
-| `operator` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-enterprise.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js |
-| `operators` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-enterprise.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js |
-| `labels` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-enterprise.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js |
-| `values` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-enterprise.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js |
-| `other` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-enterprise.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js |
-| `last` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-enterprise.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js |
-| `defaultColDef` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-enterprise.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js |
-| `node` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-enterprise.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js |
-| `provided` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-enterprise.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js |
-| `column` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-enterprise.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js |
-| `getData` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-enterprise.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js |
-| `working` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\ag-grid-react.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\admin\page.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\ai-query\page.js... |
-| `context` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\cmdk.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\admin\page.js |
-| `visual` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\cmdk.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\admin\page.js |
-| `tagged` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\mssql.js |
-| `database` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\next-auth.js |
-| `session` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\next-auth.js |
-| `browser` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\next-auth.js |
-| `allowing` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\next-auth.js |
-| `chunked` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\next-auth.js |
-| `that` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\next-auth.js |
-| `tail` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\next.js |
-| `its` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\next.js |
-| `input` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\next.js |
-| `prerenders` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\next.js |
-| `either` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\next.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\main-app.js |
-| `this` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\next.js, C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\readable-stream.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\main-app.js... |
-| `app` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\next.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\main-app.js |
-| `treeAtTimeOfPrefetch` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\next.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\main-app.js |
-| `Normalize` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\next.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\main-app.js |
-| `unknown` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\next.js |
-| `index` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\next.js |
-| `data` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\next.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\main-app.js |
-| `DDL` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\sql-formatter.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\admin\page.js |
-| `ONLY` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\sql-formatter.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\admin\page.js |
-| `functions` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\sql-formatter.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\admin\page.js |
-| `int` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\sql-formatter.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\admin\page.js |
-| `classParts` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\tailwind-merge.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\page.js... |
-| `hashlru` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\tailwind-merge.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\page.js... |
-| `https` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\tailwind-merge.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\page.js... |
-| `Position` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\tailwind-merge.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\page.js... |
-| `occurring` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\tedious.js |
-| `sp_prepare` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\tedious.js |
-| `require` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\vendor-chunks\tedious.js |
-| `school` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\app\admin\page.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\admin\page.js, C:\Users\dmellons\projects\data-slusd\.next\static\webpack\app\admin\page.38dc28df7ee922a2.hot-update.js... |
-| `role` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\app\admin\page.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\admin\page.js, C:\Users\dmellons\projects\data-slusd\.next\static\webpack\app\admin\page.38dc28df7ee922a2.hot-update.js... |
-| `localStorage` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\server\app\query\[category]\[id]\page.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\query\[category]\[id]\page.js |
-| `automatically` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\static\chunks\main-app.js |
-| `leaking` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\static\chunks\main-app.js |
-| `it` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\static\chunks\main-app.js |
-| `FlightRouterState` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\static\chunks\main-app.js |
-| `__PAGE__` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\static\chunks\main-app.js |
-| `page` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\static\chunks\main-app.js |
-| `multiple` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\static\chunks\main-app.js |
-| `similar` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\static\chunks\main-app.js |
-| `vm` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\static\chunks\main-app.js |
-| `render` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\static\chunks\main-app.js |
-| `whatever` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\static\chunks\main-app.js |
-| `module` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\static\chunks\webpack.js |
-| `disposed` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\static\chunks\webpack.js |
-| `previous` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\static\chunks\webpack.js |
-| `nodejs` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\layout.js |
-| `is` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\admin\page.js |
-| `controlled` | OTHER | C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\admin\page.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\ai-query\page.js, C:\Users\dmellons\projects\data-slusd\.next\static\chunks\app\query\[category]\[id]\page.js |
-
-
-
----
-
-## Notes
-
-This database schema appears to manage user authentication, authorization, and possibly educational institution-related data. Notable patterns include tables for user management, session tracking, role-based access control, and school information, indicating a system that integrates identity verification with institutional affiliations. Potential optimization considerations could involve indexing frequently queried fields such as `userId` and `sessionToken` to improve query performance, and normalizing further if there are redundant data structures across tables.
+Values: `base`, `filter`, `join`, `aggregation`, `order`, `column`
