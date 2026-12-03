@@ -423,7 +423,7 @@ model AeriesColumnMeta {
 // Application-wide settings (key-value store)
 model AppSetting {
   key       String   @id // e.g., "defaultDbYear", "maintenanceMode"
-  value     String   // JSON-encoded value
+  value     String   @db.Text // JSON-encoded value; Text because the page access setting outgrows VARCHAR(191)
   label     String?  // Human-readable label for admin UI
   updatedAt DateTime @updatedAt
   updatedBy String?  // User ID who last updated
