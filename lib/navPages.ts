@@ -3,7 +3,7 @@
 // Used to list pages in the command palette. Each rule mirrors the gate on the page
 // itself (its layout.tsx or page.tsx), which stays the real check: listing a page here
 // never grants access to it.
-import { userCanAccessAI, userCanUploadIep, userCanUploadRfep, type AuthzUser } from "./authorization";
+import { userCanAccessAI, userCanUploadIep, type AuthzUser } from "./authorization";
 import { userIsClassroomScoped } from "./dataScope";
 import { userCanUploadDocuments } from "./docUpload";
 import { userCanOpenPage } from "./pageAccess";
@@ -63,14 +63,6 @@ const PAGES: (NavPage & { allowed: (user: AuthzUser) => boolean })[] = [
     description: "Upload IEP documents",
     keywords: ["sped", "special education"],
     allowed: userCanUploadIep,
-  },
-  {
-    key: "rfep-upload",
-    href: "/el/uploadRFEP",
-    title: "RFEP Upload",
-    description: "Upload reclassification documents",
-    keywords: ["el", "english learner"],
-    allowed: userCanUploadRfep,
   },
   {
     key: "ai-query",

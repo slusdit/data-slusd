@@ -8,10 +8,6 @@ export async function uploadIEP(files: File[]) {
   return postFiles("/api/fastapi/upload", files);
 }
 
-export async function uploadRFEP(files: File[]) {
-  return postFiles("/api/fastapi/rfep-upload", files);
-}
-
 /**
  * One PDF to the universal document upload (app/api/fastapi/docs-upload). Resolves with
  * what was filed and what was not; throws when the upload never reached the service.

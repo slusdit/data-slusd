@@ -20,8 +20,8 @@ their schools, roles and (for classroom staff) their own students.
 - **Interventions**: live Aeries data on F grades, referrals, suspensions and intervention records.
 - **Assessment**: assessment tools (`/assessment`).
 - **Uploads**: one document upload page (`/documents/upload`) that identifies IEP at a Glance,
-  reclassification and RFEP monitoring forms, plus the older RFEP (`/el`) and IEP (`/sped`) pages,
-  all passed to the FastAPI service.
+  reclassification and RFEP monitoring forms, plus the older IEP page (`/sped`), both passed to
+  the FastAPI service.
 - **AI and custom query**: describe a question in plain English and get SQL against the Aeries
   views (`/ai-query`), or build one with the custom query builder (`/custom-query`).
 - **Admin** (`/admin`): users, roles, report categories, reports, page access, the audit log, and
@@ -36,7 +36,7 @@ only the user's own class rosters plus any caseload students. A report whose SQL
 student placeholder runs for admins only unless it is marked district-wide.
 
 Some pages open only for certain roles: Interventions (`INTERVENTIONS`), Assessment
-(`ASSESSMENT`), IEP upload (`SPED`, `IEPUPLOAD`), RFEP upload (`RFEPUPLOAD`), Document upload (no roles until an admin picks them), and AI and custom
+(`ASSESSMENT`), IEP upload (`SPED`, `IEPUPLOAD`), Document upload (no roles until an admin picks them), and AI and custom
 query (`AIQUERY`). These are the defaults in `lib/pageAccess.ts`; admins change them in the
 Page access tab.
 
@@ -121,7 +121,7 @@ The full procedure, with rollback and smoke checks, is Phase 7 of
 | `app/query/` | Report category pages and report pages (`/query/[category]/[id]`) |
 | `app/admin/` | Admin panel |
 | `app/ai-query/`, `app/custom-query/` | AI and custom SQL queries |
-| `app/gradedistribution/`, `app/interventions/`, `app/assessment/`, `app/el/`, `app/sped/` | Feature pages |
+| `app/gradedistribution/`, `app/interventions/`, `app/assessment/`, `app/documents/`, `app/sped/` | Feature pages |
 | `app/api/` | API routes (auth, admin, AI query, FastAPI proxy) |
 | `app/components/` | App components; `ReportDataGrid.tsx` is the one report grid |
 | `components/ui/` | Shared UI primitives |

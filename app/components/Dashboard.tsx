@@ -17,7 +17,6 @@ import {
   Download,
   ExternalLink,
   HeartHandshake,
-  Languages,
   LayoutGrid,
   MoreVertical,
   PlusCircle,
@@ -104,7 +103,6 @@ const ACTION_STYLE: Record<string, { icon: LucideIcon; tile: string; tint: strin
   assessment: { icon: ClipboardList, tile: "bg-amber-100 dark:bg-amber-900", tint: "text-amber-700 dark:text-amber-400" },
   "doc-upload": { icon: FileUp, tile: "bg-sky-100 dark:bg-sky-900", tint: "text-sky-600 dark:text-sky-400" },
   "iep-upload": { icon: PlusCircle, tile: "bg-green-100 dark:bg-green-900", tint: "text-green-600 dark:text-green-400" },
-  "rfep-upload": { icon: Languages, tile: "bg-teal-100 dark:bg-teal-900", tint: "text-teal-600 dark:text-teal-400" },
   "ai-query": { icon: Sparkles, tile: "bg-purple-100 dark:bg-purple-900", tint: "text-purple-600 dark:text-purple-400" },
   admin: { icon: Settings, tile: "bg-orange-100 dark:bg-orange-900", tint: "text-orange-600 dark:text-orange-400" },
 };

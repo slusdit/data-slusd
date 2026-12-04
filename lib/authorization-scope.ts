@@ -116,9 +116,3 @@ export function userCanUploadIep(user: AuthzUser): boolean {
   // roles set on the admin Page access tab (default: SPED, IEPUPLOAD); admins always may
   return userCanOpenPage(user, "iep-upload");
 }
-
-/** May upload student RFEP (reclassification) documents. */
-export function userCanUploadRfep(user: AuthzUser): boolean {
-  // roles set on the admin Page access tab (default: RFEPUPLOAD); admins always may
-  return userCanOpenPage(user, "rfep-upload");
-}

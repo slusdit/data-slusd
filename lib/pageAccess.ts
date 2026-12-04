@@ -25,7 +25,6 @@ export const GATED_PAGES = [
   },
   { key: "assessment", title: "Assessment", description: "Assessment tools", defaultRoles: ["ASSESSMENT"] },
   { key: "iep-upload", title: "IEP Upload", description: "Upload IEP documents", defaultRoles: ["SPED", "IEPUPLOAD"] },
-  { key: "rfep-upload", title: "RFEP Upload", description: "Upload reclassification documents", defaultRoles: ["RFEPUPLOAD"] },
   {
     key: "doc-upload",
     title: "Document Upload",
