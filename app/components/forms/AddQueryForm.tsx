@@ -236,6 +236,8 @@ export default function AddQueryForm({
                     <br />
                     `@@myclasses(m.SC, m.TN)` - for teachers, only their own classes
                     <br />
+                    `mst.TN = @@tn` - for teachers, only their own teacher numbers (admins and school-level users see every teacher)
+                    <br />
                     A report with none of these runs for admins only, unless it is marked district-wide.
                   </small>
                 </FormDescription>

@@ -262,7 +262,7 @@ export default function QueryAdminGrid({ dataIn, categories, session }: QueryAdm
         valueGetter: (params) => (params.data ? REPORT_SCOPE_TEXT[reportScopeKind(params.data)] : undefined),
         tooltipValueGetter: (params) =>
           params.data && reportScopeKind(params.data) === "none"
-            ? "The SQL has no @@asc, @@mystudents(...) or @@myclasses(...), so only admins can run it. Add one, or mark the report district-wide if it is meant to be the same for everyone."
+            ? "The SQL has no @@asc, @@mystudents(...), @@myclasses(...) or @@tn, so only admins can run it. Add one, or mark the report district-wide if it is meant to be the same for everyone."
             : undefined,
         cellClass: (params) => (params.data && reportScopeKind(params.data) === "none" ? "text-amber-700 dark:text-amber-300 font-medium" : ""),
       },

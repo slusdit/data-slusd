@@ -5,8 +5,17 @@
 // Report authors write
 //   @@mystudents(s.ID)        s.ID is a student's permanent ID
 //   @@myclasses(m.SC, m.TN)   a school code and teacher number, e.g. on MST or ATT
-// For a school-level user or an admin both become "1 = 1" (the school placeholder is
-// what limits them); for a classroom-level user they become the conditions below.
+//   @@tn                      the signed-in user's own teacher numbers (TCH.TN), e.g.
+//                             `mst.TN = @@tn` or `stu.CU = @@tn`
+// For a school-level user or an admin the first two become "1 = 1" (the school placeholder
+// is what limits them); for a classroom-level user they become the conditions below.
+// @@tn works the same way: for a classroom-level user `mst.TN = @@tn` becomes
+// `mst.TN in (their teacher numbers)`, from the classes Aeries syncs at sign-in; for a
+// school-level user or an admin the comparison becomes "1 = 1".
+//
+// @@tn carries no school code. A teacher with classes at two schools under different
+// numbers is matched on either number at either school, so pair it with a school
+// placeholder, or use @@myclasses(...) where that matters.
 //
 // Rosters in Aeries:
 //   elementary  STU.CU is the student's teacher number
@@ -90,6 +99,40 @@ export function myStudentsCondition(idColumn: string, scope: StudentScope | null
   return parts.length ? `(${parts.join(" or ")})` : "(1 = 0)";
 }
 
+/** The teacher numbers in the session's class list, checked and once each. */
+export function teacherNumbersOf(classes: ReadonlyArray<{ sc: unknown; tn: unknown }> | null | undefined): number[] {
+  return [...new Set(classKeysOf(classes).map((key) => key.tn))];
+}
+
+// The three ways a report may compare a column with @@tn. Anything else is refused, because
+// for an unlimited user the whole comparison is replaced, not just the placeholder.
+const TN_COLUMN_EQUALS = new RegExp(String.raw`(${COLUMN})\s*=\s*@@tn\b`, "gi");
+const TN_EQUALS_COLUMN = new RegExp(String.raw`@@tn\s*=\s*(${COLUMN})`, "gi");
+const TN_COLUMN_IN = new RegExp(String.raw`(${COLUMN})\s+in\s*\(\s*@@tn\s*\)`, "gi");
+const TN_LEFTOVER = /@@tn\b/i;
+
+/**
+ * Fill @@tn. `numbers` null means the user is not limited to their own students (an admin or
+ * a school-level user): every comparison becomes "(1 = 1)" and the school placeholder is what
+ * limits them. Otherwise the column must be one of their teacher numbers; with none it matches
+ * nothing (-1), so the report returns no rows instead of running unlimited.
+ */
+export function applyTeacherNumberPlaceholder(sql: string, numbers: readonly number[] | null): string {
+  if (!TN_LEFTOVER.test(sql)) return sql;
+  const condition = (column: string) =>
+    numbers === null ? "(1 = 1)" : `${column} in (${(numbers.length ? numbers : [-1]).join(", ")})`;
+  const filled = sql
+    .replace(TN_COLUMN_IN, (_match, column: string) => condition(column))
+    .replace(TN_COLUMN_EQUALS, (_match, column: string) => condition(column))
+    .replace(TN_EQUALS_COLUMN, (_match, column: string) => condition(column));
+  if (TN_LEFTOVER.test(filled)) {
+    throw new Error(
+      "This report's @@tn is not written correctly. Compare it with a plain column: mst.TN = @@tn, @@tn = mst.TN or mst.TN in (@@tn)."
+    );
+  }
+  return filled;
+}
+
 /**
  * Fill @@mystudents(...) and @@myclasses(...). A placeholder that is not written in the
  * form above is an error, never left in or dropped: the report would otherwise run
@@ -111,7 +154,7 @@ export function applyStudentPlaceholders(sql: string, scope: StudentScope | null
 /** Whether the SQL uses a student placeholder in a form that can be filled. */
 export function studentPlaceholdersAreValid(sql: string): boolean {
   try {
-    applyStudentPlaceholders(sql, null);
+    applyTeacherNumberPlaceholder(applyStudentPlaceholders(sql, null), null);
     return true;
   } catch {
     return false;

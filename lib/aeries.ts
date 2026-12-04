@@ -15,7 +15,7 @@ import {
 import { getPoolForDatabase } from "./aeries-pool";
 import { stripSqlComments, validateQueryWhitelist, validateSchoolCodes } from "./sql-guard";
 import { MAX_ROWS } from "./reportLimits";
-import { applyStudentPlaceholders, studentScopeFor } from "./studentScope";
+import { applyStudentPlaceholders, applyTeacherNumberPlaceholder, studentScopeFor, teacherNumbersOf } from "./studentScope";
 
 export type SchooolCredentials = {
   id: number;
@@ -274,8 +274,11 @@ async function applyScopePlaceholders(query: string, user: SessionUser): Promise
     query = substituteSchoolPlaceholder(query, "@@asc", codes, true);
   }
 
-  // @@mystudents(...) / @@myclasses(...): a classroom-level user's own students
-  return applyStudentPlaceholders(query, studentScopeFor(user));
+  // @@mystudents(...) / @@myclasses(...) / @@tn: a classroom-level user's own students
+  // (no limit for admins and school-level users)
+  const studentScope = studentScopeFor(user);
+  const filled = applyStudentPlaceholders(query, studentScope);
+  return applyTeacherNumberPlaceholder(filled, studentScope ? teacherNumbersOf(studentScope.classes) : null);
 }
 
 const TRANSIENT_MSSQL_CODES = new Set(["ETIMEOUT", "ECONNRESET", "ESOCKET", "ECONNCLOSED"]);
