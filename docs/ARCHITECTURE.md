@@ -57,7 +57,9 @@ three ways, and each rule has unit tests next to it in `lib/`.
   the widest scope any of their roles states (`lib/dataScope.ts`).
   - Classroom-scoped users see only students on their own class rosters, plus their caseload
     (`User.caseloadStudents`). The `@@mystudents(col)` / `@@myclasses(sc, tn)` placeholders
-    enforce this (`lib/studentScope.ts`).
+    enforce this (`lib/studentScope.ts`), as does `col = @@tn` (also `@@tn = col` or
+    `col in (@@tn)`), which is the user's own teacher numbers. For admins and school-level users
+    all three become `1 = 1`, so they see every teacher's students at their schools.
   - A report whose SQL has no school or student placeholder returns the same rows to everyone.
     So only admins may run it, unless a query editor has marked it `districtWide`
     (`reportScopeAllows`).
@@ -109,7 +111,7 @@ decides who sees which card.
 | Custom query | `app/custom-query/`, `app/api/custom-query/execute` | Same validator and school scoping as the AI query |
 | Document upload | `app/documents/upload/`, `lib/docUpload.ts`, `app/api/fastapi/docs-upload` | One drop area for every document type; FastAPI `POST /docs/upload/` identifies, splits and files each student document. Opened by its own row on the Page access tab (admins only by default); whoever may open it may file every type |
 | IEP upload | `app/sped/`, `app/api/fastapi/upload` | Files are sent to the separate FastAPI service; the credentials stay server-side |
-| Admin | `app/admin/` | Tabs: Users, Roles, Categories, Queries, Page access, Settings, Audit, Fragments. Changes are written to `AdminAuditLog` (`lib/auditLog.ts`); emulation start and stop go to `EmulationLog` |
+| Admin | `app/admin/` | Tabs in three groups: People (Users, Roles, Page access), Reports (Reports, Categories), System (AI Fragments, Settings, Audit). The Reports tab's URL id is still `?tab=queries`. Changes are written to `AdminAuditLog` (`lib/auditLog.ts`); emulation start and stop go to `EmulationLog` |
 
 ## API routes
 
