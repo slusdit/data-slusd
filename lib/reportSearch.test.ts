@@ -92,6 +92,8 @@ describe("navPagesFor", () => {
     assert.ok(keys({ roles: ["ASSESSMENT"] }).includes("assessment"));
     assert.ok(keys({ roles: ["IEPUPLOAD"] }).includes("iep-upload"));
     assert.ok(keys({ roles: ["RFEPUPLOAD"] }).includes("rfep-upload"));
+    assert.ok(keys({ roles: ["RFEPUPLOAD"] }).includes("doc-upload"));
+    assert.ok(keys({ roles: ["IEPUPLOAD"] }).includes("doc-upload"));
     assert.ok(keys({ roles: ["AIQUERY"] }).includes("ai-query"));
     assert.ok(keys({ roles: ["SITEADMIN"] }).includes("admin"));
     assert.deepEqual(keys({ roles: ["PRINCIPAL"] }), ["home", "gradedistribution", "admin", "profile"]);
@@ -112,7 +114,7 @@ describe("navPagesFor", () => {
   it("searches titles, descriptions and keywords", () => {
     const pages = navPagesFor({ roles: ["SUPERADMIN"] });
     assert.deepEqual(searchNavPages(pages, "marks").map((p) => p.key), ["gradedistribution"]);
-    assert.deepEqual(searchNavPages(pages, "upload").map((p) => p.key), ["iep-upload", "rfep-upload"]);
+    assert.deepEqual(searchNavPages(pages, "upload").map((p) => p.key), ["doc-upload", "iep-upload", "rfep-upload"]);
     assert.equal(searchNavPages(pages, "").length, pages.length);
   });
 });

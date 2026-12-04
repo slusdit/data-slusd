@@ -76,7 +76,8 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const data = await postFastApiForm("/sped/uploadIepAtAGlance/", upstream);
+    // moved from /sped/uploadIepAtAGlance/ (deprecated); same request and response
+    const data = await postFastApiForm("/docs/uploadIepAtAGlance/", upstream);
     return NextResponse.json(data);
   } catch (error) {
     console.error("Upload proxy error:", error);

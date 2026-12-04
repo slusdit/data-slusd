@@ -5,6 +5,7 @@
 // never grants access to it.
 import { userCanAccessAI, userCanUploadIep, userCanUploadRfep, type AuthzUser } from "./authorization";
 import { userIsClassroomScoped } from "./dataScope";
+import { userCanUploadDocuments } from "./docUpload";
 import { userCanOpenPage } from "./pageAccess";
 
 export type NavPage = {
@@ -45,6 +46,15 @@ const PAGES: (NavPage & { allowed: (user: AuthzUser) => boolean })[] = [
     keywords: ["tests"],
     // app/assessment/layout.tsx
     allowed: (user) => userCanOpenPage(user, "assessment"),
+  },
+  {
+    key: "doc-upload",
+    href: "/documents/upload",
+    title: "Document Upload",
+    description: "File IEP, reclassification and RFEP monitoring documents in Aeries",
+    keywords: ["iep", "rfep", "reclassification", "pdf", "sped", "el"],
+    // app/documents/upload/page.tsx
+    allowed: userCanUploadDocuments,
   },
   {
     key: "iep-upload",

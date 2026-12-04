@@ -2,12 +2,43 @@
 // The FastAPI service token is minted server-side (lib/fastapi-server.ts);
 // the browser never sees credentials or tokens.
 
+import type { DocUploadResult } from "@/lib/docUpload";
+
 export async function uploadIEP(files: File[]) {
   return postFiles("/api/fastapi/upload", files);
 }
 
 export async function uploadRFEP(files: File[]) {
   return postFiles("/api/fastapi/rfep-upload", files);
+}
+
+/**
+ * One PDF to the universal document upload (app/api/fastapi/docs-upload). Resolves with
+ * what was filed and what was not; throws when the upload never reached the service.
+ * Never retried here: a second attempt files the documents again.
+ */
+export async function uploadDocument(
+  file: File,
+  options: { documentType?: string; testRun?: boolean } = {}
+): Promise<DocUploadResult> {
+  const formData = new FormData();
+  formData.append("file", file);
+  if (options.documentType) formData.append("document_type", options.documentType);
+  if (options.testRun) formData.append("test_run", "true");
+
+  let response: Response;
+  try {
+    response = await fetch("/api/fastapi/docs-upload", { method: "POST", body: formData });
+  } catch {
+    throw new Error(
+      "The connection was lost before an answer came back. Some documents may already have been filed: check in Aeries before uploading this file again."
+    );
+  }
+  const body = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(body?.error || `Upload failed (HTTP ${response.status})`);
+  }
+  return body as DocUploadResult;
 }
 
 async function postFiles(url: string, files: File[]) {

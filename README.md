@@ -19,7 +19,9 @@ their schools, roles and (for classroom staff) their own students.
   charts and an expandable student list.
 - **Interventions**: live Aeries data on F grades, referrals, suspensions and intervention records.
 - **Assessment**: assessment tools (`/assessment`).
-- **Uploads**: RFEP (`/el`) and IEP (`/sped`) paperwork uploads, passed to the FastAPI service.
+- **Uploads**: one document upload page (`/documents/upload`) that identifies IEP at a Glance,
+  reclassification and RFEP monitoring forms, plus the older RFEP (`/el`) and IEP (`/sped`) pages,
+  all passed to the FastAPI service.
 - **AI and custom query**: describe a question in plain English and get SQL against the Aeries
   views (`/ai-query`), or build one with the custom query builder (`/custom-query`).
 - **Admin** (`/admin`): users, roles, report categories, reports, page access, the audit log, and
