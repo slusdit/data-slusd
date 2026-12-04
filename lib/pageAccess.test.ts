@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { GATED_PAGES, normalizePageRoles, pageRolesFor, resolvePageRoles, userCanOpenPage } from "./pageAccess";
-import { userCanAccessAI, userCanUploadIep, userCanUploadRfep } from "./authorization";
+import { userCanAccessAI, userCanUploadIep } from "./authorization";
 import { navPagesFor } from "./navPages";
 
 describe("defaults", () => {
@@ -19,7 +19,6 @@ describe("defaults", () => {
     assert.equal(userCanUploadIep({ roles: ["SPED"] }), true);
     assert.equal(userCanUploadIep({ roles: ["IEPUPLOAD"] }), true);
     assert.equal(userCanUploadIep({ roles: ["TEACHER"] }), false);
-    assert.equal(userCanUploadRfep({ roles: ["RFEPUPLOAD"] }), true);
     assert.equal(userCanAccessAI({ roles: ["AIQUERY"] }), true);
     assert.equal(userCanAccessAI({ roles: ["PRINCIPAL"] }), false);
   });

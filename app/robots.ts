@@ -5,7 +5,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: ['/api/', '/admin/', '/profile/', '/attendance/', '/interventions/', '/ai-query/', '/custom-query/', '/gradedistribution/', '/query/', '/sped/', '/tests/'],
+      disallow: ['/api/', '/admin/', '/profile/', '/attendance/', '/interventions/', '/ai-query/', '/custom-query/', '/gradedistribution/', '/query/', '/sped/', '/documents/', '/tests/'],
     },
   }
 }
