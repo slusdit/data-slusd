@@ -2,20 +2,13 @@
 // type, and how the FastAPI answer from POST /docs/upload/ is read. Pure (no session,
 // database or Next imports), so it is unit-tested and usable from client components.
 //
-// There is no separate gate for this page. Each document type belongs to one of the
-// existing upload pages, and a user may file a type here exactly when they may open that
-// page (admin Page access tab). A type this file does not know is open to admins only.
+// The page has its own row on the admin Page access tab ("doc-upload", no roles by default,
+// so admins only until some are chosen). Whoever may open it may file every document type:
+// the IEP Upload and RFEP Upload pages' roles play no part here.
 import { userIsAdmin, type AuthzUser } from "./authorization";
-import { userCanOpenPage, type GatedPageKey } from "./pageAccess";
+import { userCanOpenPage } from "./pageAccess";
 
 export type DocType = { key: string; name: string };
-
-/** The upload page whose roles decide who may file each document type. */
-const DOC_TYPE_PAGE: Record<string, GatedPageKey> = {
-  IEP: "iep-upload",
-  RECLASS: "rfep-upload",
-  RFEP_MONITORING: "rfep-upload",
-};
 
 /** Used when GET /docs/categories/ cannot be read. */
 export const FALLBACK_DOC_TYPES: DocType[] = [
@@ -43,29 +36,9 @@ export function readDocTypes(body: unknown): DocType[] {
     });
 }
 
-export function userCanUploadDocType(user: AuthzUser, type: string): boolean {
-  if (!user) return false;
-  if (userIsAdmin(user)) return true;
-  const page = DOC_TYPE_PAGE[type];
-  return page ? userCanOpenPage(user, page) : false;
-}
-
-/** The types this user may file, in the order given. */
-export function docTypesFor(user: AuthzUser, types: readonly DocType[]): DocType[] {
-  return types.filter((type) => userCanUploadDocType(user, type.key));
-}
-
-/** May open the page: allowed at least one of the types the API knows today. */
+/** May open the page and file any document type: roles set on the admin Page access tab; admins always may. */
 export function userCanUploadDocuments(user: AuthzUser): boolean {
-  return docTypesFor(user, FALLBACK_DOC_TYPES).length > 0;
-}
-
-/**
- * Detection files whatever it finds, so it is only for a user allowed every type the API
- * can detect. Anyone else names the type, and the whole file is treated as that type.
- */
-export function userMayAutoDetect(user: AuthzUser, types: readonly DocType[]): boolean {
-  return types.length > 0 && types.every((type) => userCanUploadDocType(user, type.key));
+  return userCanOpenPage(user, "doc-upload");
 }
 
 /** A test run writes to the Aeries sandbox, not to student records: admins only. */

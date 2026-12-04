@@ -27,10 +27,8 @@ import {
 } from "@/lib/docUpload";
 
 type Props = {
-  /** the document types this user may file */
+  /** the document types the upload service files */
   types: DocType[];
-  /** whether the user may leave the type to detection */
-  canAutoDetect: boolean;
   /** whether the user may send a test run (Aeries sandbox) */
   canTestRun: boolean;
 };
@@ -196,8 +194,8 @@ function FileResult({ item, value }: { item: Item; value: string }) {
   );
 }
 
-export default function DocumentUploadDropzone({ types, canAutoDetect, canTestRun }: Props) {
-  const [type, setType] = useState(canAutoDetect ? AUTO_DETECT : types.length === 1 ? types[0].key : "");
+export default function DocumentUploadDropzone({ types, canTestRun }: Props) {
+  const [type, setType] = useState(AUTO_DETECT);
   const [testRun, setTestRun] = useState(false);
   const [files, setFiles] = useState<File[] | undefined>();
   const [items, setItems] = useState<Item[]>([]);
@@ -257,31 +255,23 @@ export default function DocumentUploadDropzone({ types, canAutoDetect, canTestRu
       <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
         <div className="space-y-1.5">
           <Label htmlFor="document-type">Document type</Label>
-          {canAutoDetect || types.length > 1 ? (
-            <Select value={type} onValueChange={setType} disabled={working}>
-              <SelectTrigger id="document-type" className="w-72">
-                <SelectValue placeholder="Choose a document type" />
-              </SelectTrigger>
-              <SelectContent>
-                {canAutoDetect && <SelectItem value={AUTO_DETECT}>Detect automatically</SelectItem>}
-                {types.map((option) => (
-                  <SelectItem key={option.key} value={option.key}>
-                    {option.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : (
-            <p id="document-type" className="text-sm font-medium">
-              {types[0]?.name}
-            </p>
-          )}
+          <Select value={type} onValueChange={setType} disabled={working}>
+            <SelectTrigger id="document-type" className="w-72">
+              <SelectValue placeholder="Choose a document type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={AUTO_DETECT}>Detect automatically</SelectItem>
+              {types.map((option) => (
+                <SelectItem key={option.key} value={option.key}>
+                  {option.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <p className="max-w-md text-xs text-muted-foreground">
             {type === AUTO_DETECT
               ? "Each page is identified for you, so one file can mix document types. Choose a type only for a file that is not recognised."
-              : type
-                ? "Every page of each file is treated as this type."
-                : "Choose what you are uploading to turn on the drop area."}
+              : "Every page of each file is treated as this type."}
           </p>
         </div>
 

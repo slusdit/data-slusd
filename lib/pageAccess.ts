@@ -27,6 +27,13 @@ export const GATED_PAGES = [
   { key: "iep-upload", title: "IEP Upload", description: "Upload IEP documents", defaultRoles: ["SPED", "IEPUPLOAD"] },
   { key: "rfep-upload", title: "RFEP Upload", description: "Upload reclassification documents", defaultRoles: ["RFEPUPLOAD"] },
   {
+    key: "doc-upload",
+    title: "Document Upload",
+    description: "File any student document type in Aeries (IEP, reclassification, RFEP monitoring)",
+    // nobody but admins until roles are chosen on the Page access tab
+    defaultRoles: [],
+  },
+  {
     key: "ai-query",
     title: "AI and Custom Query",
     description: "The AI query builder and the custom query builder",

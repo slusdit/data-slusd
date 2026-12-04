@@ -92,8 +92,8 @@ describe("navPagesFor", () => {
     assert.ok(keys({ roles: ["ASSESSMENT"] }).includes("assessment"));
     assert.ok(keys({ roles: ["IEPUPLOAD"] }).includes("iep-upload"));
     assert.ok(keys({ roles: ["RFEPUPLOAD"] }).includes("rfep-upload"));
-    assert.ok(keys({ roles: ["RFEPUPLOAD"] }).includes("doc-upload"));
-    assert.ok(keys({ roles: ["IEPUPLOAD"] }).includes("doc-upload"));
+    assert.ok(!keys({ roles: ["RFEPUPLOAD"] }).includes("doc-upload"));
+    assert.ok(keys({ roles: ["REGISTRAR"], pageRoles: { "doc-upload": ["REGISTRAR"] } }).includes("doc-upload"));
     assert.ok(keys({ roles: ["AIQUERY"] }).includes("ai-query"));
     assert.ok(keys({ roles: ["SITEADMIN"] }).includes("admin"));
     assert.deepEqual(keys({ roles: ["PRINCIPAL"] }), ["home", "gradedistribution", "admin", "profile"]);

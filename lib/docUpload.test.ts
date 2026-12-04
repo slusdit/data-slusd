@@ -1,63 +1,33 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
-  FALLBACK_DOC_TYPES,
-  docTypesFor,
   formatPages,
   problemRows,
   readDocTypes,
   readUploadResponse,
   toCsv,
-  userCanUploadDocType,
   userCanUploadDocuments,
-  userMayAutoDetect,
   userMayTestRun,
 } from "./docUpload";
 
-const keys = (types: { key: string }[]) => types.map((type) => type.key);
-
-describe("who may file which type", () => {
-  it("follows the IEP and RFEP upload pages", () => {
-    assert.deepEqual(keys(docTypesFor({ roles: ["IEPUPLOAD"] }, FALLBACK_DOC_TYPES)), ["IEP"]);
-    assert.deepEqual(keys(docTypesFor({ roles: ["SPED"] }, FALLBACK_DOC_TYPES)), ["IEP"]);
-    assert.deepEqual(keys(docTypesFor({ roles: ["RFEPUPLOAD"] }, FALLBACK_DOC_TYPES)), ["RECLASS", "RFEP_MONITORING"]);
-    assert.deepEqual(docTypesFor({ roles: ["TEACHER"] }, FALLBACK_DOC_TYPES), []);
-    assert.equal(docTypesFor({ admin: true }, FALLBACK_DOC_TYPES).length, 3);
-  });
-
-  it("follows a change made on the Page access tab", () => {
-    const user = { roles: ["COUNSELOR"], pageRoles: { "rfep-upload": ["COUNSELOR"] } };
-    assert.equal(userCanUploadDocType(user, "RFEP_MONITORING"), true);
-    assert.equal(userCanUploadDocType(user, "IEP"), false);
-    assert.equal(userCanUploadDocType({ roles: ["RFEPUPLOAD"], pageRoles: { "rfep-upload": [] } }, "RECLASS"), false);
-  });
-
-  it("keeps a type it does not know for admins", () => {
-    assert.equal(userCanUploadDocType({ roles: ["SPED", "RFEPUPLOAD"] }, "504_PLAN"), false);
-    assert.equal(userCanUploadDocType({ roles: ["SUPERADMIN"] }, "504_PLAN"), true);
-    assert.equal(userCanUploadDocType(null, "IEP"), false);
-  });
-
-  it("opens the page for anyone with at least one type", () => {
-    assert.equal(userCanUploadDocuments({ roles: ["RFEPUPLOAD"] }), true);
-    assert.equal(userCanUploadDocuments({ roles: ["IEPUPLOAD"] }), true);
-    assert.equal(userCanUploadDocuments({ roles: ["PRINCIPAL"] }), false);
+describe("who may upload", () => {
+  it("is admins only until roles are chosen on the Page access tab", () => {
+    assert.equal(userCanUploadDocuments({ admin: true }), true);
+    assert.equal(userCanUploadDocuments({ roles: ["SUPERADMIN"] }), true);
+    assert.equal(userCanUploadDocuments({ roles: ["SPED", "IEPUPLOAD", "RFEPUPLOAD"] }), false);
     assert.equal(userCanUploadDocuments(null), false);
   });
 
-  it("allows detection only when every detectable type is allowed", () => {
-    assert.equal(userMayAutoDetect({ roles: ["IEPUPLOAD", "RFEPUPLOAD"] }, FALLBACK_DOC_TYPES), true);
-    assert.equal(userMayAutoDetect({ roles: ["RFEPUPLOAD"] }, FALLBACK_DOC_TYPES), false);
-    assert.equal(userMayAutoDetect({ roles: ["IEPUPLOAD"] }, FALLBACK_DOC_TYPES), false);
-    const withNewType = [...FALLBACK_DOC_TYPES, { key: "504_PLAN", name: "504 Plans" }];
-    assert.equal(userMayAutoDetect({ roles: ["IEPUPLOAD", "RFEPUPLOAD"] }, withNewType), false);
-    assert.equal(userMayAutoDetect({ admin: true }, withNewType), true);
-    assert.equal(userMayAutoDetect({ admin: true }, []), false);
+  it("follows the roles saved for the page, not the IEP and RFEP upload pages", () => {
+    const pageRoles = { "doc-upload": ["REGISTRAR"] };
+    assert.equal(userCanUploadDocuments({ roles: ["REGISTRAR"], pageRoles }), true);
+    assert.equal(userCanUploadDocuments({ roles: ["RFEPUPLOAD"], pageRoles }), false);
+    assert.equal(userCanUploadDocuments({ roles: ["REGISTRAR"], pageRoles: { "iep-upload": ["REGISTRAR"] } }), false);
   });
 
   it("keeps test runs for admins", () => {
     assert.equal(userMayTestRun({ admin: true }), true);
-    assert.equal(userMayTestRun({ roles: ["SPED", "RFEPUPLOAD"] }), false);
+    assert.equal(userMayTestRun({ roles: ["REGISTRAR"], pageRoles: { "doc-upload": ["REGISTRAR"] } }), false);
   });
 });
 

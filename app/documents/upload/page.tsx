@@ -4,7 +4,7 @@ import AccessDenied from "@/app/components/AccessDenied";
 import DocumentUploadDropzone from "@/app/components/DocumentUploadDropzone";
 import PageHeader from "@/app/components/PageHeader";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { MAX_UPLOAD_FILES, docTypesFor,userCanUploadDocuments, userMayAutoDetect, userMayTestRun } from "@/lib/docUpload";
+import { MAX_UPLOAD_FILES, userCanUploadDocuments, userMayTestRun } from "@/lib/docUpload";
 import { getDocumentTypes } from "@/lib/fastapi-server";
 
 export const metadata = { title: "Document Upload" };
@@ -29,8 +29,8 @@ const REPLACES: { keys: string[]; type: string; effect: string }[] = [
 ];
 
 // Universal document upload: one drop area for every student document type the FastAPI
-// service files in Aeries. Who may file which type follows the IEP and RFEP upload pages'
-// roles (lib/docUpload.ts); the proxy route checks it again.
+// service files in Aeries. Opened by the roles on the admin Page access tab ("doc-upload");
+// whoever may open it may file every type. The proxy route checks it again.
 export default async function DocumentUploadPage() {
   const session = await auth();
   const user = session?.user;
@@ -38,12 +38,7 @@ export default async function DocumentUploadPage() {
     return <AccessDenied />;
   }
 
-  const allTypes = await getDocumentTypes();
-  const types = docTypesFor(user, allTypes);
-  if (types.length === 0) {
-    return <AccessDenied />;
-  }
-  const canAutoDetect = userMayAutoDetect(user, allTypes);
+  const types = await getDocumentTypes();
   const replaces = REPLACES.filter((row) => row.keys.some((key) => types.some((type) => type.key === key)));
 
   return (
@@ -61,9 +56,8 @@ export default async function DocumentUploadPage() {
             Before you upload
           </CardTitle>
           <CardDescription>
-            {canAutoDetect
-              ? "Drop a PDF and each page is identified, split into one document per student and filed. A file can hold one form or hundreds, of one type or several."
-              : "Drop a PDF and it is split into one document per student and filed. A file can hold one form or hundreds."}
+            Drop a PDF and each page is identified, split into one document per student and filed. A file can hold
+            one form or hundreds, of one type or several.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4 text-sm">
@@ -99,7 +93,7 @@ export default async function DocumentUploadPage() {
           <CardDescription>Drag and drop PDF files or click to browse. Filing starts as soon as you drop them.</CardDescription>
         </CardHeader>
         <CardContent>
-          <DocumentUploadDropzone types={types} canAutoDetect={canAutoDetect} canTestRun={userMayTestRun(user)} />
+          <DocumentUploadDropzone types={types} canTestRun={userMayTestRun(user)} />
         </CardContent>
       </Card>
     </div>

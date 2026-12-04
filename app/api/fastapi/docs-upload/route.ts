@@ -2,22 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/authGuard";
 import { checkRateLimit } from "@/lib/rateLimit";
 import { getDocumentTypes, sendFastApiForm } from "@/lib/fastapi-server";
-import {
-  MAX_UPLOAD_BYTES,
-  docTypesFor,
-  readUploadResponse,
-  userCanUploadDocuments,
-  userMayAutoDetect,
-  userMayTestRun,
-} from "@/lib/docUpload";
+import { MAX_UPLOAD_BYTES, readUploadResponse, userCanUploadDocuments, userMayTestRun } from "@/lib/docUpload";
 
 /**
  * Universal document upload proxy: one PDF to FastAPI POST /docs/upload/, which works out
  * what each page is, splits the file into student documents and files each in Aeries.
  *
- * Who may file what is decided here, not in the browser (lib/docUpload.ts): a user may
- * name a type they are allowed, and detection is only for a user allowed every type. A
- * test run (Aeries sandbox) is for admins. The FastAPI token is minted server-side.
+ * Access is the "doc-upload" row of the admin Page access tab (lib/docUpload.ts), checked
+ * here and not only in the browser; whoever has it may file every document type. A test
+ * run (Aeries sandbox) is for admins. The FastAPI token is minted server-side.
  *
  * Answers 200 with a DocUploadResult whenever FastAPI answered, whatever its status code;
  * `{ error }` with a 4xx/5xx status when the request never got that far.
@@ -81,15 +74,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Test runs are for administrators" }, { status: 403 });
   }
 
-  const types = await getDocumentTypes();
   const requested = formData.get("document_type");
   const documentType = typeof requested === "string" ? requested.trim().toUpperCase() : "";
-  if (documentType) {
-    if (!docTypesFor(user, types).some((type) => type.key === documentType)) {
-      return NextResponse.json({ error: "You cannot upload that document type" }, { status: 403 });
-    }
-  } else if (!userMayAutoDetect(user, types)) {
-    return NextResponse.json({ error: "Choose a document type for this upload" }, { status: 403 });
+  if (documentType && !(await getDocumentTypes()).some((type) => type.key === documentType)) {
+    return NextResponse.json({ error: "That is not a document type the upload service knows" }, { status: 400 });
   }
 
   try {

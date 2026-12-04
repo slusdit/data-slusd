@@ -36,7 +36,7 @@ only the user's own class rosters plus any caseload students. A report whose SQL
 student placeholder runs for admins only unless it is marked district-wide.
 
 Some pages open only for certain roles: Interventions (`INTERVENTIONS`), Assessment
-(`ASSESSMENT`), IEP upload (`SPED`, `IEPUPLOAD`), RFEP upload (`RFEPUPLOAD`), and AI and custom
+(`ASSESSMENT`), IEP upload (`SPED`, `IEPUPLOAD`), RFEP upload (`RFEPUPLOAD`), Document upload (no roles until an admin picks them), and AI and custom
 query (`AIQUERY`). These are the defaults in `lib/pageAccess.ts`; admins change them in the
 Page access tab.
 
