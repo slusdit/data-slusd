@@ -48,6 +48,8 @@ describe("reportLimits", () => {
   it("reads the placeholders", () => {
     assert.deepEqual(reportLimits(BY_SCHOOL), { school: true, students: false });
     assert.deepEqual(reportLimits("where sc in (@@sc) or sc = @@psc"), { school: true, students: false });
+    assert.deepEqual(reportLimits("where stu.SC = @@sc and mst.TN = @@tn"), { school: true, students: true });
+    assert.deepEqual(reportLimits("where tn = @@tnx"), { school: false, students: false });
     assert.deepEqual(reportLimits(BY_STUDENT), { school: false, students: true });
     assert.deepEqual(reportLimits("where @@myclasses (m.SC, m.TN)"), { school: false, students: true });
     assert.deepEqual(reportLimits(UNLIMITED), { school: false, students: false });

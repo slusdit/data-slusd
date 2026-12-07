@@ -2,11 +2,13 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   applyStudentPlaceholders,
+  applyTeacherNumberPlaceholder,
   classKeysOf,
   myClassesCondition,
   myStudentsCondition,
   studentPlaceholdersAreValid,
   studentScopeFor,
+  teacherNumbersOf,
 } from "./studentScope";
 
 const scope = { classes: [{ sc: 16, tn: 120 }, { sc: 3, tn: 7 }], caseloadIds: [5001, 5002] };
@@ -93,5 +95,45 @@ describe("applyStudentPlaceholders", () => {
       assert.equal(studentPlaceholdersAreValid(bad), false);
     }
     assert.equal(studentPlaceholdersAreValid("where @@mystudents(s.ID)"), true);
+  });
+});
+
+describe("teacherNumbersOf", () => {
+  it("keeps each valid teacher number once", () => {
+    assert.deepEqual(teacherNumbersOf([{ sc: 16, tn: 120 }, { sc: 15, tn: 120 }, { sc: 3, tn: 7 }, { sc: 3, tn: 0 }]), [120, 7]);
+    assert.deepEqual(teacherNumbersOf(null), []);
+  });
+});
+
+describe("applyTeacherNumberPlaceholder", () => {
+  const sql = "where stu.CU = @@tn or exists (select 1 from MST mst where mst.TN = @@tn) and @@tn = [tch].[TN] and t.TN in ( @@tn )";
+
+  it("limits a teacher to their own numbers, in every accepted form", () => {
+    assert.equal(
+      applyTeacherNumberPlaceholder(sql, [120, 7]),
+      "where stu.CU in (120, 7) or exists (select 1 from MST mst where mst.TN in (120, 7)) and [tch].[TN] in (120, 7) and t.TN in (120, 7)"
+    );
+  });
+
+  it("matches nothing for a teacher with no classes", () => {
+    assert.equal(applyTeacherNumberPlaceholder("where mst.TN = @@tn", []), "where mst.TN in (-1)");
+  });
+
+  it("is always true for admins and school-level users", () => {
+    assert.equal(
+      applyTeacherNumberPlaceholder(sql, null),
+      "where (1 = 1) or exists (select 1 from MST mst where (1 = 1)) and (1 = 1) and (1 = 1)"
+    );
+  });
+
+  it("refuses @@tn that is not compared with a plain column", () => {
+    assert.throws(() => applyTeacherNumberPlaceholder("select @@tn as tn", null), /not written correctly/);
+    assert.throws(() => applyTeacherNumberPlaceholder("where mst.TN + 0 = @@tn + 1", [5]), /not written correctly/);
+    assert.equal(studentPlaceholdersAreValid("where mst.TN = @@tn"), true);
+    assert.equal(studentPlaceholdersAreValid("select @@tn"), false);
+  });
+
+  it("leaves SQL without @@tn alone", () => {
+    assert.equal(applyTeacherNumberPlaceholder("where tn = 5", [1]), "where tn = 5");
   });
 });

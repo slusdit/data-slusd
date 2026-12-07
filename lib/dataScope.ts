@@ -50,12 +50,12 @@ export function userIsClassroomScoped(user: ScopeUser): boolean {
 // ---------------------------------------------------------------------------
 
 const SCHOOL_PLACEHOLDER = /@@(asc|sc|psc)\b/i;
-const STUDENT_PLACEHOLDER = /@@(mystudents|myclasses)\s*\(/i;
+const STUDENT_PLACEHOLDER = /@@(mystudents|myclasses)\s*\(|@@tn\b/i;
 
 export type ReportLimits = {
   /** uses @@asc, @@sc or @@psc: rows are limited to the user's schools */
   school: boolean;
-  /** uses @@mystudents(...) or @@myclasses(...): rows are limited to a teacher's own students */
+  /** uses @@mystudents(...), @@myclasses(...) or @@tn: rows are limited to a teacher's own students */
   students: boolean;
 };
 
