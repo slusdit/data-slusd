@@ -3,7 +3,7 @@
 // to /api/fastapi/docs-upload on its own, one after another; the answer lists every
 // student document found in it and whether it was filed (lib/docUpload.ts).
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, ChevronsDownUp, ChevronsUpDown, Download, FlaskConical, Loader2, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, MailCheck, MailX, ChevronsDownUp, ChevronsUpDown, Download, FlaskConical, Loader2, XCircle } from "lucide-react";
 import { Dropzone, DropzoneContent, DropzoneEmptyState } from "@/components/ui/shadcn-io/dropzone";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { uploadDocument } from "@/lib/fastAPI";
+import { finishDocumentUpload, uploadDocument } from "@/lib/fastAPI";
 import {
   AUTO_DETECT,
   MAX_UPLOAD_BYTES,
@@ -124,7 +124,30 @@ function FileResult({ item, value }: { item: Item; value: string }) {
         {!result && <p className="text-red-700 dark:text-red-300">{item.error ?? "Upload failed"}</p>}
         {result?.message && <p>{result.message}</p>}
 
-        {result && result.unrecognizedPages.length > 0 && (
+        {(result?.review === "sent" || result?.review === "queued") && (
+          <p className="flex items-start gap-2">
+            <MailCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <span>
+              <strong>
+                {result.review === "sent"
+                  ? "This file was sent to the data team to look at."
+                  : "This file is being sent to the data team to look at."}
+              </strong>{" "}
+              You do not need to send it again. Nothing in it has been filed.
+            </span>
+          </p>
+        )}
+        {result?.review === "failed" && (
+          <p className="flex items-start gap-2 text-red-700 dark:text-red-300">
+            <MailX className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>
+              <strong>This file could not be sent to the data team.</strong> Nothing in it has been filed. Please email
+              the file to them yourself.
+            </span>
+          </p>
+        )}
+
+        {result && result.unrecognizedPages.length > 0 && result.review !== "sent" && result.review !== "queued" && (
           <p>
             <strong>
               {plural(result.unrecognizedPages.length, "page")} not recognised: {formatPages(result.unrecognizedPages)}.
@@ -215,7 +238,10 @@ export default function DocumentUploadDropzone({ types, canTestRun }: Props) {
 
   const handleDrop = async (dropped: File[]) => {
     if (working || !type || dropped.length === 0) return;
-    const options = { documentType: type === AUTO_DETECT ? undefined : type, testRun: canTestRun && testRun };
+    // one id for the drop, so the files nothing is recognised in are emailed together
+    const batchId = crypto.randomUUID();
+    const options = { documentType: type === AUTO_DETECT ? undefined : type, testRun: canTestRun && testRun, batchId };
+    let queued = false;
     setRejected(null);
     setCollapsed([]);
     setFiles(dropped);
@@ -226,10 +252,26 @@ export default function DocumentUploadDropzone({ types, canTestRun }: Props) {
     for (let index = 0; index < dropped.length; index++) {
       update(index, { state: "working" });
       try {
-        update(index, { state: "done", result: await uploadDocument(dropped[index], options) });
+        const result = await uploadDocument(dropped[index], options);
+        if (result.review === "queued") queued = true;
+        update(index, { state: "done", result });
       } catch (error) {
         update(index, { state: "failed", error: error instanceof Error ? error.message : "Upload failed" });
       }
+    }
+
+    if (!queued) return;
+    try {
+      const notSent = await finishDocumentUpload(batchId);
+      setItems((current) =>
+        current.map((item) =>
+          item.result?.review === "queued"
+            ? { ...item, result: { ...item.result, review: notSent.includes(item.name) ? "failed" : "sent" } }
+            : item
+        )
+      );
+    } catch {
+      // the answer was lost, not the email: the server sends what it holds after a few minutes
     }
   };
 

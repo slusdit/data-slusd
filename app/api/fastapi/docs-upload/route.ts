@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/authGuard";
 import { checkRateLimit } from "@/lib/rateLimit";
 import { getDocumentTypes, sendFastApiForm } from "@/lib/fastapi-server";
+import { needsReview } from "@/lib/docReview";
+import { holdForReview } from "@/lib/docReviewMail";
 import { MAX_UPLOAD_BYTES, readUploadResponse, userCanUploadDocuments, userMayTestRun } from "@/lib/docUpload";
 
 /**
@@ -11,6 +13,9 @@ import { MAX_UPLOAD_BYTES, readUploadResponse, userCanUploadDocuments, userMayTe
  * Access is the "doc-upload" row of the admin Page access tab (lib/docUpload.ts), checked
  * here and not only in the browser; whoever has it may file every document type. A test
  * run (Aeries sandbox) is for admins. The FastAPI token is minted server-side.
+ *
+ * A file with no known document in it is held for the drop's one email to the review
+ * addresses on the admin Settings tab (lib/docReviewMail.ts); ./finish sends it.
  *
  * Answers 200 with a DocUploadResult whenever FastAPI answered, whatever its status code;
  * `{ error }` with a 4xx/5xx status when the request never got that far.
@@ -89,7 +94,21 @@ export async function POST(request: NextRequest) {
       return upstream;
     });
     // The body holds student names and IDs: it goes to the uploader and is not logged.
-    return NextResponse.json(readUploadResponse(answer.status, answer.body));
+    const result = readUploadResponse(answer.status, answer.body);
+    if (needsReview(result)) {
+      const batch = formData.get("batch_id");
+      const batchId = typeof batch === "string" && /^[A-Za-z0-9-]{8,64}$/.test(batch) ? batch : "";
+      const uploader = { id: user.id, name: user.name ?? "", email: user.email ?? "" };
+      const outcome = await holdForReview(uploader, batchId, file, {
+        fileName: file.name,
+        pages: result.unrecognizedPages.length,
+        documentType,
+        testRun,
+        message: result.message,
+      });
+      if (outcome !== "off") result.review = outcome;
+    }
+    return NextResponse.json(result);
   } catch (error) {
     console.error("Document upload proxy error:", error instanceof Error ? error.message : error);
     return NextResponse.json(

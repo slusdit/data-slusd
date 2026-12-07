@@ -15,12 +15,13 @@ export async function uploadIEP(files: File[]) {
  */
 export async function uploadDocument(
   file: File,
-  options: { documentType?: string; testRun?: boolean } = {}
+  options: { documentType?: string; testRun?: boolean; batchId?: string } = {}
 ): Promise<DocUploadResult> {
   const formData = new FormData();
   formData.append("file", file);
   if (options.documentType) formData.append("document_type", options.documentType);
   if (options.testRun) formData.append("test_run", "true");
+  if (options.batchId) formData.append("batch_id", options.batchId);
 
   let response: Response;
   try {
@@ -35,6 +36,21 @@ export async function uploadDocument(
     throw new Error(body?.error || `Upload failed (HTTP ${response.status})`);
   }
   return body as DocUploadResult;
+}
+
+/**
+ * Tells the server a drop is over, so the files nothing was recognised in go out as one
+ * email. Resolves with the names of files that could not be emailed.
+ */
+export async function finishDocumentUpload(batchId: string): Promise<string[]> {
+  const response = await fetch("/api/fastapi/docs-upload/finish", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ batchId }),
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const body = (await response.json()) as { failed?: unknown };
+  return Array.isArray(body.failed) ? body.failed.filter((name): name is string => typeof name === "string") : [];
 }
 
 async function postFiles(url: string, files: File[]) {
