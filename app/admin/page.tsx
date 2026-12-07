@@ -10,6 +10,8 @@ import AdminTabs from "../components/AdminTabs";
 import { getDefaultDbYear, updateDefaultDbYear } from "@/lib/appSettings";
 import { resolvePageRoles } from "@/lib/pageAccess";
 import { getSavedPageRoles } from "@/lib/pageAccessStore";
+import { getReviewRecipients } from "@/lib/docReviewMail";
+import { mailConfigured, mailFrom } from "@/lib/mailer";
 import { calculateCurrentSchoolYear } from "@/lib/schoolYear";
 import { ensureSystemRoles, listRoles } from "@/lib/roleRecords";
 
@@ -182,6 +184,7 @@ export default async function AdminPage() {
 
   // The Page access tab (super admins): the roles in force for each gated page
   const pageRoles = isSuperAdmin ? resolvePageRoles(await getSavedPageRoles()) : undefined;
+  const docReviewRecipients = isSuperAdmin ? await getReviewRecipients() : [];
 
   // Only viewers who can see the Users tab receive any user PII in the payload.
   // A query-editor-only admin never gets the user list serialized to the client.
@@ -229,6 +232,7 @@ export default async function AdminPage() {
           currentDefaultYear,
           calculatedYear: calculateCurrentSchoolYear(),
           onUpdateDefaultYear: updateDefaultDbYear,
+          docReview: { recipients: docReviewRecipients, mailReady: mailConfigured(), from: mailFrom() },
         }}
       />
     </div>

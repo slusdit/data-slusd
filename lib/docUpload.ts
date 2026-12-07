@@ -76,6 +76,12 @@ export type DocUploadResult = {
   otherErrors: UploadProblem[];
   /** page numbers in the uploaded file, counted from 1, that are no known document */
   unrecognizedPages: number[];
+  /**
+   * Set by the proxy route for a file with no known document in it (lib/docReview.ts):
+   * "queued" while it waits for the drop's one email to the review addresses, then "sent";
+   * "failed" when it will not go. Absent when nobody is set to get it.
+   */
+  review?: "queued" | "sent" | "failed";
 };
 
 const text = (value: unknown): string =>
@@ -181,6 +187,7 @@ export function problemRows(fileName: string, result: DocUploadResult): string[]
     rows.push([fileName, "", "", "", "", `Pages not recognised: ${formatPages(result.unrecognizedPages)}`]);
   }
   if (rows.length === 0 && result.status === "ERROR") rows.push([fileName, "", "", "", "", result.message]);
+  if (result.review === "sent" || result.review === "queued") rows.push([fileName, "", "", "", "", "Sent to the data team to look at"]);
   return rows;
 }
 

@@ -28,6 +28,8 @@ type SettingsData = {
   currentDefaultYear: number;
   calculatedYear: number;
   onUpdateDefaultYear: (year: number, userId: string) => Promise<void>;
+  /** who gets files Document Upload cannot recognise, and whether this server can send mail */
+  docReview: { recipients: string[]; mailReady: boolean; from: string };
 };
 
 type AdminTabsProps = {
@@ -212,6 +214,7 @@ export default function AdminTabs({
             calculatedYear={settingsData.calculatedYear}
             userId={(session.user as any).id}
             onUpdateDefaultYear={settingsData.onUpdateDefaultYear}
+            docReview={settingsData.docReview}
           />
         </TabsContent>
       )}

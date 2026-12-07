@@ -109,7 +109,7 @@ decides who sees which card.
 | Interventions | `app/interventions/`, `lib/interventions*.ts` | Live Aeries data |
 | AI query | `app/ai-query/`, `app/api/ai-query/view-generate`, `lib/ai-query/`, `lib/llm-client.ts` | The LLM writes T-SQL against the Aeries `llm_*` views (whitelist in `lib/ai-query/view-schema.generated.ts`, docs in [llm-views-schema.md](llm-views-schema.md)), then it is validated and run, with up to 4 attempts where each failure is sent back for repair. The response streams as NDJSON with a heartbeat. Provider is set by `LLM_*` env vars (local Ollama, Gemini, OpenAI or Anthropic) |
 | Custom query | `app/custom-query/`, `app/api/custom-query/execute` | Same validator and school scoping as the AI query |
-| Document upload | `app/documents/upload/`, `lib/docUpload.ts`, `app/api/fastapi/docs-upload` | One drop area for every document type; FastAPI `POST /docs/upload/` identifies, splits and files each student document. Opened by its own row on the Page access tab (admins only by default); whoever may open it may file every type |
+| Document upload | `app/documents/upload/`, `lib/docUpload.ts`, `app/api/fastapi/docs-upload` | One drop area for every document type; FastAPI `POST /docs/upload/` identifies, splits and files each student document. Opened by its own row on the Page access tab (admins only by default); whoever may open it may file every type. A file with no known form in it is emailed to the review addresses on the admin Settings tab (`lib/docReviewMail.ts`, SMTP via `lib/mailer.ts`) |
 | IEP upload | `app/sped/`, `app/api/fastapi/upload` | Files are sent to the separate FastAPI service; the credentials stay server-side |
 | Admin | `app/admin/` | Tabs in three groups: People (Users, Roles, Page access), Reports (Reports, Categories), System (AI Fragments, Settings, Audit). The Reports tab's URL id is still `?tab=queries`. Changes are written to `AdminAuditLog` (`lib/auditLog.ts`); emulation start and stop go to `EmulationLog` |
 
@@ -128,6 +128,7 @@ the only route handlers:
 | `/api/custom-query/execute` | POST | Custom query | `userCanAccessAI`, rate limited |
 | `/api/fastapi/upload` | POST | IEP at a Glance uploads to FastAPI | signed in, rate limited |
 | `/api/fastapi/docs-upload` | POST | One PDF to FastAPI `/docs/upload/` (any document type) | signed in, may open Document Upload, rate limited |
+| `/api/fastapi/docs-upload/finish` | POST | Ends a drop: emails its unrecognised files as one message | signed in, may open Document Upload |
 
 ## Legacy code
 
