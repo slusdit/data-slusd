@@ -39,6 +39,7 @@ import { Pencil, Trash2, Download, Loader2, Eye, ChevronDown, ShieldCheck } from
 import { useRouter } from "next/navigation";
 import MultiDropdownSelector from "./MultiDropdownSelector";
 import { SITE_ADMIN_ASSIGNABLE_ROLES, formatRole } from "@/lib/roles";
+import { ascText, placeholderValuesFor, tnText } from "@/lib/userPlaceholders";
 
 type UserRole = {
   id: string;
@@ -50,6 +51,8 @@ type UserSchool = {
   school: {
     id: number;
     name: string;
+    /** school code */
+    sc?: string | number;
   };
 };
 
@@ -73,7 +76,23 @@ type User = {
   addedRoles?: string | null;
   /** permanent IDs of the students on this person's caseload, comma-separated */
   caseloadStudents?: string | null;
+  /** the classes Aeries linked at sign-in (school code and teacher number) */
+  UserClass?: Array<{ class: { sc: number; tn: number } }>;
 };
+
+/** What @@asc and @@tn are filled with for this user (lib/userPlaceholders.ts). */
+function placeholdersOf(user: User) {
+  return placeholderValuesFor({
+    admin: user.admin,
+    roles: (user.userRole ?? []).map((role) => role.role),
+    schools: (user.UserSchool ?? []).flatMap((us) => (us.school?.sc != null ? [us.school.sc] : [])),
+    activeSchool: user.activeSchool,
+    classes: (user.UserClass ?? []).map((uc) => uc.class),
+  });
+}
+
+const schoolNameOf = (user: User, sc: string | number) =>
+  user.UserSchool?.find((us) => String(us.school?.sc) === String(sc))?.school?.name;
 
 type UserAdminGridProps = {
   dataIn: User[];
@@ -267,6 +286,56 @@ export default function UserAdminGrid({
             </div>
           );
         },
+      },
+      {
+        headerName: "Active school (@@asc)",
+        colId: "asc",
+        width: 190,
+        filter: "agTextColumnFilter",
+        floatingFilter: true,
+        sortable: true,
+        headerTooltip: "What @@asc is filled with in a report for this user: the school chosen in their header, limited to their own schools",
+        valueGetter: (params: any) => (params.data ? ascText(placeholdersOf(params.data)) : ""),
+        tooltipValueGetter: (params: any) => {
+          if (!params.data) return "";
+          const { asc } = placeholdersOf(params.data);
+          if (asc === null) return "Every school in the district";
+          if (asc.length === 0) return "No school: reports limited by @@asc return nothing";
+          return asc.map((sc) => `${sc} ${schoolNameOf(params.data, sc) ?? ""}`.trim()).join(", ");
+        },
+        cellRenderer: (params: any) => {
+          if (!params.data) return null;
+          const { asc } = placeholdersOf(params.data);
+          if (asc === null || asc.length === 0) return <span className="text-muted-foreground">{params.value}</span>;
+          if (asc.length === 1) {
+            const name = schoolNameOf(params.data, asc[0]);
+            return (
+              <span>
+                <span className="font-mono">{asc[0]}</span>
+                {name && <span className="text-muted-foreground"> {name}</span>}
+              </span>
+            );
+          }
+          return <span className="font-mono">{params.value}</span>;
+        },
+      },
+      {
+        headerName: "Teacher no. (@@tn)",
+        colId: "tn",
+        width: 170,
+        filter: "agTextColumnFilter",
+        floatingFilter: true,
+        sortable: true,
+        headerTooltip: "What @@tn is filled with in a report for this user: their teacher numbers from the classes Aeries linked at sign-in",
+        valueGetter: (params: any) => (params.data ? tnText(placeholdersOf(params.data)) : ""),
+        tooltipValueGetter: (params: any) => {
+          if (!params.data) return "";
+          const { classes } = placeholdersOf(params.data);
+          if (classes.length === 0) return "No class linked from Aeries: a teacher sees nothing in reports limited by @@tn";
+          return classes.map((key) => `teacher ${key.tn} at school ${key.sc}`).join(", ");
+        },
+        cellRenderer: (params: any) =>
+          params.value ? <span className="font-mono">{params.value}</span> : <span className="text-muted-foreground">None</span>,
       },
       {
         headerName: "Permissions",

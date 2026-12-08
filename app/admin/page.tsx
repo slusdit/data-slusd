@@ -142,6 +142,8 @@ export default async function AdminPage() {
               },
             },
           },
+          // the classes Aeries linked at sign-in: what @@tn is filled from (Users tab)
+          UserClass: { select: { class: { select: { sc: true, tn: true } } } },
         },
       }),
       auth(),
