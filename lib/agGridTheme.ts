@@ -10,10 +10,12 @@
  */
 import { colorSchemeDarkBlue, themeQuartz, type Theme } from "ag-grid-community";
 
-// Hex copies of the tokens in app/globals.css (--card, --muted, --border, --primary):
-// AG Grid derives other colours from these, so they have to be real colours.
-const LIGHT = { surface: "#fcfcfe", header: "#eef0f7", border: "#d0d5e2", ink: "#171a31", accent: "#2b2d7d" };
-const DARK = { surface: "#1a1c2d", header: "#282a3e", border: "#31344a", ink: "#f1f3f9", accent: "#93a5fa" };
+// Hex copies of the neutral tokens in app/globals.css (--card, --muted, --border). The
+// accent (selection, checkboxes, focus) follows --primary, so it changes with the
+// active school's theme (lib/schoolThemes).
+const ACCENT = "hsl(var(--primary))";
+const LIGHT = { surface: "#fcfcfe", header: "#eef0f7", border: "#d0d5e2", ink: "#171a31", accent: ACCENT };
+const DARK = { surface: "#1a1c2d", header: "#282a3e", border: "#31344a", ink: "#f1f3f9", accent: ACCENT };
 
 const dataGridLight: Theme = themeQuartz.withParams({
   backgroundColor: LIGHT.surface,

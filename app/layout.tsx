@@ -13,6 +13,7 @@ import {
 import EmulationBanner from "./components/EmulationBanner";
 import StudentPanelHost from "./components/StudentPanel";
 import { StartPageMarker } from "./components/home/StartPage";
+import { schoolThemeCss } from "@/lib/schoolThemes";
 
 const fontSans = FontSans({
   subsets: ["latin"],
@@ -33,10 +34,13 @@ export default async function RootLayout({
   const session = await auth()
   const user = session?.user as SessionUser | undefined;
   const isEmulating = user?.isEmulating && user?.emulatingUser && user?.realUser;
+  // the active school's colours, over the district theme in globals.css
+  const schoolCss = schoolThemeCss(user?.activeSchool);
 
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={`${fontSans.className} w-full bg-background flex flex-col min-h-screen`} suppressHydrationWarning>
+        {schoolCss && <style dangerouslySetInnerHTML={{ __html: schoolCss }} />}
         <ThemeProvider
           attribute="class"
           defaultTheme="light"
