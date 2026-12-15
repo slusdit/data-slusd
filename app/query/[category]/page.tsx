@@ -49,7 +49,7 @@ export default async function CategoryPage({ params }: PageProps) {
 
   return (
     <div className="container mx-auto px-4 py-6 space-y-4">
-      <PageHeader title={label} description={`${reports.length} report${reports.length === 1 ? "" : "s"}`} />
+      <PageHeader title={label} crumbs={[{ label: "Reports", href: "/reports" }]} description={`${reports.length} report${reports.length === 1 ? "" : "s"}`} />
 
       {reports.length === 0 ? (
         <EmptyState

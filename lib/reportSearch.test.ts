@@ -83,7 +83,7 @@ describe("navPagesFor", () => {
   });
 
   it("gives a user with no special roles only home and profile", () => {
-    assert.deepEqual(keys({ roles: ["TEACHER"] }), ["home", "profile"]);
+    assert.deepEqual(keys({ roles: ["TEACHER"] }), ["home", "reports", "profile"]);
   });
 
   it("adds each page for the role its own gate checks", () => {
@@ -95,7 +95,7 @@ describe("navPagesFor", () => {
     assert.ok(keys({ roles: ["REGISTRAR"], pageRoles: { "doc-upload": ["REGISTRAR"] } }).includes("doc-upload"));
     assert.ok(keys({ roles: ["AIQUERY"] }).includes("ai-query"));
     assert.ok(keys({ roles: ["SITEADMIN"] }).includes("admin"));
-    assert.deepEqual(keys({ roles: ["PRINCIPAL"] }), ["home", "gradedistribution", "admin", "profile"]);
+    assert.deepEqual(keys({ roles: ["PRINCIPAL"] }), ["home", "reports", "gradedistribution", "admin", "profile"]);
   });
 
   it("does not list admin or AI pages for other roles", () => {

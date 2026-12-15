@@ -22,6 +22,15 @@ const hasAnyRole = (user: AuthzUser, roles: string[]) => (user?.roles ?? []).som
 const PAGES: (NavPage & { allowed: (user: AuthzUser) => boolean })[] = [
   { key: "home", href: "/", title: "Home", description: "Your favourite reports", keywords: ["dashboard"], allowed: () => true },
   {
+    key: "reports",
+    href: "/reports",
+    title: "Reports",
+    description: "Every report you can open, by category",
+    keywords: ["categories", "browse", "all reports"],
+    // app/reports/page.tsx lists only the reports the user's roles allow
+    allowed: () => true,
+  },
+  {
     key: "gradedistribution",
     href: "/gradedistribution",
     title: "Grade Distribution",
