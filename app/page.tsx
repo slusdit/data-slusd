@@ -54,7 +54,7 @@ export default async function Home() {
       <StartPageRedirect href={start?.href ?? null} />
 
       {/* Main Dashboard (the root layout provides the <main> landmark) */}
-      <div className="min-h-[calc(100vh-7rem)]">
+      <div className="min-h-[calc(100vh-8rem)]">
         <Dashboard
           user={user}
           activeSchool={user.activeSchool}

@@ -81,7 +81,7 @@ const ActiveSchool = ({ activeSchool, schools, userId, variant = "header" }: Act
       <DropdownMenuTrigger
         className={
           header
-            ? "-ml-2 flex min-w-0 items-center gap-3 rounded-lg px-2 py-1 transition-colors hover:bg-title-foreground/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-trim"
+            ? "-ml-2 flex min-w-0 items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-title-foreground/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-trim"
             : "flex w-full items-center gap-3 rounded-lg border px-3 py-2 hover:bg-muted transition-colors focus:outline-hidden"
         }
         disabled={isPending}
