@@ -13,7 +13,7 @@ import {
 import EmulationBanner from "./components/EmulationBanner";
 import StudentPanelHost from "./components/StudentPanel";
 import { StartPageMarker } from "./components/home/StartPage";
-import { schoolThemeCss, schoolThemeFor } from "@/lib/schoolThemes";
+import { schoolThemeCss } from "@/lib/schoolThemes";
 
 const fontSans = FontSans({
   subsets: ["latin"],
@@ -39,7 +39,7 @@ export default async function RootLayout({
 
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${fontSans.className} w-full bg-background flex flex-col min-h-screen`} data-chart-hue={schoolThemeFor(user?.activeSchool)?.chartHue ?? "blue"} suppressHydrationWarning>
+      <body className={`${fontSans.className} w-full bg-background flex flex-col min-h-screen`} suppressHydrationWarning>
         {schoolCss && <style dangerouslySetInnerHTML={{ __html: schoolCss }} />}
         <ThemeProvider
           attribute="class"
@@ -64,6 +64,8 @@ export default async function RootLayout({
                   realUser={user.realUser}
                 />
               )}
+              {/* the emulation banner is fixed over the top 32px; keep the header clear of it */}
+              {isEmulating && <div aria-hidden="true" className="h-8 shrink-0" />}
               {/* Signed in, the header's top row (4.5rem: school, search, year, user) scrolls away
                   and only the tab row stays stuck to the top, so grids keep their height. */}
               <div

@@ -5,6 +5,7 @@
 // super admins only, audited). Admins can always open every page, so SUPERADMIN has no
 // row; a page with no box ticked is open to admins only.
 import { useMemo, useState } from "react";
+import FillHeight from "./FillHeight";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { setPageRoleAccess } from "@/lib/actions/pageAccess";
@@ -78,7 +79,7 @@ export default function PageAccessMatrix({ roles, pageRoles: initial }: Props) {
         A tick lets everyone with that role open the page. Changes save as you tick and reach people within a minute.
         Admins can always open every page. Reports are not pages: who can open a report is set on the Categories tab.
       </p>
-      <div className="max-h-[calc(100vh-340px)] min-h-[320px] overflow-auto rounded-lg border">
+      <FillHeight mode="max" min={240} fallback="max-h-[70vh]" className="overflow-auto rounded-lg border bg-card">
         <table className="border-separate border-spacing-0 text-sm">
           <caption className="sr-only">Role access to pages</caption>
           <thead>
@@ -141,7 +142,7 @@ export default function PageAccessMatrix({ roles, pageRoles: initial }: Props) {
             )}
           </tbody>
         </table>
-      </div>
+      </FillHeight>
     </div>
   );
 }

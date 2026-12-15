@@ -8,6 +8,7 @@
 // app enforces (lib/authorization-scope), so the table says so in its own row rather
 // than leaving an empty column to be read as "nobody".
 import { useMemo, useState } from "react";
+import FillHeight from "./FillHeight";
 import { toast } from "sonner";
 import { TriangleAlert } from "lucide-react";
 import { setCategoryRoleAccess } from "@/lib/actions/adminAccess";
@@ -85,7 +86,7 @@ export default function CategoryAccessMatrix({ categories, roles, reportCounts =
         everything, and a report can carry extra roles of its own (see the Reports tab).
       </p>
       {nothingMatches && <p className="text-sm text-muted-foreground">No role or category matches the search, so all are shown.</p>}
-      <div className="max-h-[calc(100vh-340px)] min-h-[320px] overflow-auto rounded-lg border">
+      <FillHeight mode="max" min={240} fallback="max-h-[70vh]" className="overflow-auto rounded-lg border bg-card">
         <table className="border-separate border-spacing-0 text-sm">
           <caption className="sr-only">Role access to report categories</caption>
           <thead>
@@ -159,7 +160,7 @@ export default function CategoryAccessMatrix({ categories, roles, reportCounts =
             ))}
           </tbody>
         </table>
-      </div>
+      </FillHeight>
     </div>
   );
 }

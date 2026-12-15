@@ -11,6 +11,7 @@ import type { AgChartInstance } from "ag-charts-community";
 import ExportChartButton from "@/app/components/ExportChartButton";
 import type { GridApi } from "ag-grid-community";
 import { toast } from "sonner";
+import FillHeight from "@/app/components/FillHeight";
 import ReportDataGrid, {
   ReportDataGridHandle,
   exportGridCsv,
@@ -98,7 +99,6 @@ import FavoriteStarSwitch from "@/app/components/FavoriteStarSwitch";
 import { SessionUser } from "@/auth";
 import { TotalSpec, computeTotalsRow, pickLabelColumn } from "@/lib/reportTotals";
 import { buildChartOptions } from "@/lib/chartOptions";
-import { pageChartPalette } from "@/lib/chartPalette";
 import { chartTypeOptions as listChartTypes } from "@/lib/chartTypes";
 import { MAX_ROWS_LABEL } from "@/lib/reportLimits";
 import { addToReportHistory, getReportView, saveReportView } from "@/lib/reportHistory";
@@ -304,7 +304,6 @@ export default function QueryPageClient({
       type: chartType,
       stacked: query.chartStackKey,
       theme: resolvedTheme,
-      palette: pageChartPalette(resolvedTheme),
       height: 400,
     });
   }, [query, data, selectedRows, filteredData, resolvedTheme, chartType]);
@@ -482,13 +481,13 @@ export default function QueryPageClient({
     );
   }
 
-  // Render grid (finding U1): shared ReportDataGrid, responsive height (fills the
-  // viewport on desktop, 70% of it on small screens instead of a fixed calc)
-  const renderGrid = (minHeight: string = "400px") =>
+  // Render grid (finding U1): shared ReportDataGrid. FillHeight gives it the room left in
+  // the window, so the grid scrolls and the page does not (70% of the screen on phones).
+  const renderGrid = (min: number = 280, gap: number = 26) =>
     showCards ? (
       <ReportCardList rows={data} hiddenColumns={hiddenColumns} totals={pinnedBottomRow?.[0]} />
     ) : (
-    <div className="w-full h-[70vh] md:h-[calc(100vh-280px)]" style={{ minHeight }}>
+    <FillHeight min={min} gap={gap} className="w-full">
       <ReportDataGrid
         ref={gridRef}
         rows={data}
@@ -499,7 +498,7 @@ export default function QueryPageClient({
         onSelectionChanged={setSelectedRows}
         onFilteredRowsChanged={setFilteredData}
       />
-    </div>
+    </FillHeight>
     );
 
   // Leaving the table drops its filters and selection, so counts, chart and totals go back to every row
@@ -521,7 +520,7 @@ export default function QueryPageClient({
   );
 
   return (
-    <div className="w-full py-6 space-y-4 print:p-0">
+    <div className="w-full py-4 space-y-3 print:p-0">
       {/* Print styles */}
       <style jsx global>{`
         @media print {
@@ -818,10 +817,10 @@ export default function QueryPageClient({
 
           <TabsContent value="both" className="mt-4 space-y-4">
             <Card>
-              <CardContent className="p-4">{renderChart(300)}</CardContent>
+              <CardContent className="p-4">{renderChart(260)}</CardContent>
             </Card>
             <Card className="print-break">
-              <CardContent className="p-4">{renderGrid("400px")}</CardContent>
+              <CardContent className="p-4">{renderGrid(240, 42)}</CardContent>
             </Card>
           </TabsContent>
 

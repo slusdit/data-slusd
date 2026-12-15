@@ -10,6 +10,7 @@ import { useTheme } from "next-themes";
 import { AgGridReact, type CustomCellRendererProps } from "ag-grid-react";
 import type { ColDef, RowDragEndEvent } from "ag-grid-community";
 import { ADMIN_GRID_HEIGHT, ADMIN_STATUS_BAR } from "@/app/components/adminGrid";
+import FillHeight from "@/app/components/FillHeight";
 import { adminGridTheme } from "@/lib/agGridTheme";
 import GridSearchInput from "./GridSearchInput";
 import {
@@ -464,7 +465,7 @@ export default function CategoryAdminGrid({
           }}
         />
       ) : (
-      <div className={`${ADMIN_GRID_HEIGHT} w-full`}>
+      <FillHeight fallback={ADMIN_GRID_HEIGHT} gap={28} className="w-full">
         <AgGridReact<Category>
           rowData={categories}
           columnDefs={COLUMN_DEFS}
@@ -479,7 +480,7 @@ export default function CategoryAdminGrid({
           onRowDragEnd={onRowDragEnd}
           overlayNoRowsTemplate='No categories yet. Click "Add Category" to create one.'
         />
-      </div>
+      </FillHeight>
       )}
 
       {/* Edit Dialog */}

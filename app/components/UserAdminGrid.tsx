@@ -2,6 +2,7 @@
 // Registers AG Grid Enterprise modules + licence for this grid (finding P1)
 import "@/app/components/providers/agGridSetup";
 import { ADMIN_GRID_HEIGHT, ADMIN_STATUS_BAR } from "@/app/components/adminGrid";
+import FillHeight from "@/app/components/FillHeight";
 
 import { useRef, useState, useMemo, useCallback } from "react";
 import { AgGridReact } from "ag-grid-react";
@@ -742,7 +743,7 @@ export default function UserAdminGrid({
         </div>
       </div>
 
-      <div className={`${ADMIN_GRID_HEIGHT} w-full`}>
+      <FillHeight fallback={ADMIN_GRID_HEIGHT} gap={28} className="w-full">
         <AgGridReact
           ref={gridRef}
           rowData={users}
@@ -758,7 +759,7 @@ export default function UserAdminGrid({
           getRowId={(params) => params.data.id}
           statusBar={ADMIN_STATUS_BAR}
         />
-      </div>
+      </FillHeight>
 
       <ConfirmDeleteDialog
         open={!!userToDelete}

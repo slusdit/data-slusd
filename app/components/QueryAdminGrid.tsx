@@ -2,6 +2,7 @@
 // Registers AG Grid Enterprise modules + licence for this grid (finding P1)
 import "@/app/components/providers/agGridSetup";
 import { ADMIN_GRID_HEIGHT, ADMIN_STATUS_BAR } from "@/app/components/adminGrid";
+import FillHeight from "@/app/components/FillHeight";
 
 // Admin Reports tab: every saved report, which category it is in and who can open it.
 //
@@ -587,7 +588,7 @@ export default function QueryAdminGrid({ dataIn, categories, session }: QueryAdm
         </div>
       </div>
 
-      <div className={`${ADMIN_GRID_HEIGHT} w-full`}>
+      <FillHeight fallback={ADMIN_GRID_HEIGHT} gap={28} className="w-full">
         <AgGridReact<AdminQuery>
           ref={gridRef}
           rowData={queries}
@@ -608,7 +609,7 @@ export default function QueryAdminGrid({ dataIn, categories, session }: QueryAdm
           getRowId={(params) => params.data.id}
           statusBar={ADMIN_STATUS_BAR}
         />
-      </div>
+      </FillHeight>
 
       {/* Edit / Duplicate (react-hook-form + zod, finding U12) */}
       <EditQueryDialog

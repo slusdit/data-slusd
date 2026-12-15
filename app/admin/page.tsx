@@ -204,7 +204,7 @@ export default async function AdminPage() {
   }
 
   return (
-    <div className="w-full py-6">
+    <div className="w-full pt-4">
       <PageHeader
         title="Admin"
         badges={

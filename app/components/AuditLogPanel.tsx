@@ -7,6 +7,7 @@
  */
 import "@/app/components/providers/agGridSetup";
 import { ADMIN_GRID_HEIGHT, ADMIN_STATUS_BAR } from "@/app/components/adminGrid";
+import FillHeight from "@/app/components/FillHeight";
 import { useCallback, useRef, useState } from "react";
 import { useTheme } from "next-themes";
 import { AgGridReact, type CustomCellRendererProps } from "ag-grid-react";
@@ -145,7 +146,7 @@ export default function AuditLogPanel({ entries }: { entries: AuditEntry[] }) {
                 Export CSV
               </Button>
             </div>
-            <div className={`${ADMIN_GRID_HEIGHT} w-full`}>
+            <FillHeight fallback={ADMIN_GRID_HEIGHT} gap={52} className="w-full">
             <AgGridReact<AuditEntry>
               ref={gridRef}
               theme={adminGridTheme(resolvedTheme)}
@@ -162,7 +163,7 @@ export default function AuditLogPanel({ entries }: { entries: AuditEntry[] }) {
               enableCellTextSelection
               animateRows
             />
-            </div>
+            </FillHeight>
           </div>
         )}
       </CardContent>
