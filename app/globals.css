@@ -225,6 +225,17 @@
   }
 }
 
+/* Data grids lift off the page like cards do. Not when the grid already sits in a card,
+   a dialog or a side panel, or is the detail grid inside another grid. */
+.ag-root-wrapper {
+  box-shadow: var(--shadow-card);
+}
+.shadow-card .ag-root-wrapper,
+[role="dialog"] .ag-root-wrapper,
+.ag-details-row .ag-root-wrapper {
+  box-shadow: none;
+}
+
 /* Report chart zoom buttons (lib/chartOptions enables zoom): AG Charts centres them over
    the plot, on top of the bars, and has no option to move them. Pin them to the top-right
    corner instead. !important is needed because the chart sets `top` inline. */

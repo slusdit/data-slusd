@@ -64,28 +64,26 @@ export default async function MainHeader({
     <header className="w-full border-b-4 border-trim bg-title text-title-foreground shadow-md print:hidden">
       <div className="mx-auto w-[95%] lg:w-[90%]">
         <div className="flex h-14 items-center justify-between gap-2 text-xl font-bold">
-          {/* Left section: Logo */}
+          {/* Left section: the active school as the title of the bar (a picker when the user
+              has more than one); signed out, the district logo and site name */}
           <div className="flex min-w-0 items-center">
-            <Button
-              asChild
-              variant="link"
-              className="px-0 text-xl font-bold text-title-foreground"
-            >
-              <Link href="/">
-                <Image
-                  src="/logos/slusd-logo.png"
-                  alt=""
-                  width={36}
-                  height={36}
-                  className="mr-1"
-                />
-                <span className="max-sm:sr-only">SLUSD Data</span>
-              </Link>
-            </Button>
+            {schoolInfo ? (
+              <ActiveSchool activeSchool={schoolInfo} schools={selectableSchools} userId={sessionUser?.id} />
+            ) : (
+              <Button asChild variant="link" className="px-0 text-xl font-bold text-title-foreground">
+                <Link href="/">
+                  <Image src="/logos/slusd-logo.png" alt="" width={36} height={36} className="mr-1" />
+                  <span className="max-sm:sr-only">SLUSD Data</span>
+                </Link>
+              </Button>
+            )}
+          </div>
 
+          {/* Middle and right: report search, year selector and user menu */}
+          <div className="flex items-center gap-2">
             {/* Report search: the one way to reach a report from the header (search, favourites, categories) */}
             {sessionUser && (
-              <div className="ml-4">
+              <div>
                 <CommandPalette
                   reports={queries.map((q) => ({
                     id: q.id,
@@ -99,19 +97,7 @@ export default async function MainHeader({
                 />
               </div>
             )}
-          </div>
 
-          {/* Center section: Active School (clickable if user has multiple schools) */}
-          {schoolInfo && (
-            <ActiveSchool
-              activeSchool={schoolInfo}
-              schools={selectableSchools}
-              userId={sessionUser?.id}
-            />
-          )}
-
-          {/* Right section: year selector and user menu */}
-          <div className="flex items-center gap-2">
             {sessionUser && (
               <YearSelector
                 activeDbYear={sessionUser.activeDbYear ?? 26}

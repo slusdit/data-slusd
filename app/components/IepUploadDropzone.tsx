@@ -278,7 +278,7 @@ const IepDropzone = () => {
                 </Button>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full border-collapse border border-red-300 bg-white rounded-lg shadow-xs">
+                <table className="w-full border-collapse border border-red-300 bg-card rounded-lg shadow-xs">
                   <thead>
                     <tr className="bg-red-100">
                       <th className="border border-red-300 px-3 py-2 text-left text-sm font-semibold text-red-800">
@@ -346,19 +346,19 @@ const IepDropzone = () => {
                     successfulCount !== 1 ? "s" : ""
                   } successfully uploaded`;
                 })()}
-                <table className="w-full border-collapse border border-gray-300 bg-white rounded-lg shadow-xs">
+                <table className="w-full border-collapse border border-border bg-card rounded-lg shadow-xs">
                   <thead>
-                    <tr className="bg-gray-50">
-                      <th className="border border-gray-300 px-4 py-2 text-left text-sm font-semibold text-gray-700">
+                    <tr className="bg-muted">
+                      <th className="border border-border px-4 py-2 text-left text-sm font-semibold text-muted-foreground">
                         Student ID
                       </th>
-                      <th className="border border-gray-300 px-4 py-2 text-left text-sm font-semibold text-gray-700">
+                      <th className="border border-border px-4 py-2 text-left text-sm font-semibold text-muted-foreground">
                         IEP Date
                       </th>
-                      <th className="border border-gray-300 px-4 py-2 text-left text-sm font-semibold text-gray-700">
+                      <th className="border border-border px-4 py-2 text-left text-sm font-semibold text-muted-foreground">
                         Pages
                       </th>
-                      <th className="border border-gray-300 px-4 py-2 text-left text-sm font-semibold text-gray-700">
+                      <th className="border border-border px-4 py-2 text-left text-sm font-semibold text-muted-foreground">
                         File Name
                       </th>
                     </tr>
@@ -382,17 +382,17 @@ const IepDropzone = () => {
                       );
 
                       return successfulDocs.map((doc, index) => (
-                        <tr key={index} className="hover:bg-gray-50">
-                          <td className="border border-gray-300 px-4 py-2 text-sm text-gray-900">
+                        <tr key={index} className="hover:bg-muted">
+                          <td className="border border-border px-4 py-2 text-sm text-foreground">
                             {String(doc.stu_id)}
                           </td>
-                          <td className="border border-gray-300 px-4 py-2 text-sm text-gray-900">
+                          <td className="border border-border px-4 py-2 text-sm text-foreground">
                             {String(doc.iep_date)}
                           </td>
-                          <td className="border border-gray-300 px-4 py-2 text-sm text-gray-900">
+                          <td className="border border-border px-4 py-2 text-sm text-foreground">
                             {String(doc.pages)}
                           </td>
-                          <td className="border border-gray-300 px-4 py-2 text-sm text-gray-900 break-all">
+                          <td className="border border-border px-4 py-2 text-sm text-foreground break-all">
                             {String(doc.file)}
                           </td>
                         </tr>
@@ -400,7 +400,7 @@ const IepDropzone = () => {
                     })()}
                   </tbody>
                 </table>
-                <p className="text-xs text-gray-500 mt-2"></p>
+                <p className="text-xs text-muted-foreground mt-2"></p>
               </div>
             )}
         </div>

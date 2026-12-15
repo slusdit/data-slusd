@@ -32,27 +32,45 @@ const ActiveSchool = ({ activeSchool, schools, userId, variant = "header" }: Act
 
   const selectableSchools = schools ?? [];
   const hasMultipleSchools = selectableSchools.length > 1;
-  const textClass = variant === "card" ? "font-semibold" : "text-title-foreground text-base font-semibold";
+  const header = variant === "header";
 
   const handleSchoolChange = (schoolSc: string) => {
     setOpen(false);
     switchSchool(schoolSc);
   };
 
+  const logo = (
+    <Image
+      src={activeSchool.logo ?? "/logos/slusd-logo.png"}
+      width={header ? 44 : 40}
+      height={header ? 44 : 40}
+      alt=""
+      className="shrink-0 rounded-md"
+    />
+  );
+
+  // In the header the school is the page's title: its logo, the site name in small
+  // print above, and the school's name in the largest type on the bar.
+  const name = header ? (
+    <span className="hidden min-w-0 text-left leading-tight sm:block">
+      <span className="block text-[11px] font-semibold uppercase tracking-wider text-title-foreground/75">SLUSD Data</span>
+      <span className="block max-w-[16rem] truncate text-lg font-bold text-title-foreground lg:max-w-[26rem]">
+        {activeSchool.name}
+      </span>
+    </span>
+  ) : (
+    <span className={`font-semibold ${hasMultipleSchools ? "max-w-[200px] flex-1 truncate text-left" : ""}`}>
+      {activeSchool.name}
+    </span>
+  );
+
   // If user only has one school, show static display
   if (!hasMultipleSchools) {
     return (
-      <div className="flex items-center gap-2">
-        <Image
-          src={activeSchool.logo ?? "/logos/slusd-logo.png"}
-          width={40}
-          height={40}
-          alt="School Logo"
-          className="rounded-md"
-        />
-        <span className={`${textClass} ${variant === "header" ? "hidden sm:inline" : ""}`}>
-          {activeSchool.name}
-        </span>
+      <div className={`flex min-w-0 items-center ${header ? "gap-3" : "gap-2"}`}>
+        {logo}
+        {name}
+        {header && <span className="sr-only sm:hidden">{activeSchool.name}</span>}
       </div>
     );
   }
@@ -62,30 +80,26 @@ const ActiveSchool = ({ activeSchool, schools, userId, variant = "header" }: Act
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger
         className={
-          variant === "card"
-            ? "flex w-full items-center gap-3 rounded-lg border px-3 py-2 hover:bg-muted transition-colors focus:outline-hidden"
-            : "flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-title-foreground/10 transition-colors focus:outline-hidden"
+          header
+            ? "-ml-2 flex min-w-0 items-center gap-3 rounded-lg px-2 py-1 transition-colors hover:bg-title-foreground/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-trim"
+            : "flex w-full items-center gap-3 rounded-lg border px-3 py-2 hover:bg-muted transition-colors focus:outline-hidden"
         }
         disabled={isPending}
         aria-label={`Active school: ${activeSchool.name}. Change school`}
       >
         {isPending ? (
-          <Loader2 className="h-8 w-8 animate-spin text-title-foreground/70" />
+          <Loader2 className={`animate-spin ${header ? "h-11 w-11 p-1.5 text-title-foreground/70" : "h-8 w-8 text-muted-foreground"}`} />
         ) : (
-          <Image
-            src={activeSchool.logo ?? "/logos/slusd-logo.png"}
-            width={40}
-            height={40}
-            alt="School Logo"
-            className="rounded-md"
-          />
+          logo
         )}
-        <span className={`${textClass} ${variant === "header" ? "hidden sm:inline" : "flex-1 text-left"} max-w-[200px] truncate`}>
-          {activeSchool.name}
-        </span>
-        <ChevronDown className={`h-4 w-4 text-title-foreground/70 transition-transform ${open ? "rotate-180" : ""}`} />
+        {name}
+        <ChevronDown
+          className={`h-4 w-4 shrink-0 transition-transform ${header ? "text-title-foreground/75" : "text-muted-foreground"} ${
+            open ? "rotate-180" : ""
+          }`}
+        />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="center" className="w-64 max-h-[70vh] overflow-y-auto">
+      <DropdownMenuContent align={header ? "start" : "center"} className="w-72 max-h-[70vh] overflow-y-auto">
         {selectableSchools.map((school) => (
           <DropdownMenuItem
             key={school.sc}
