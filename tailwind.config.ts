@@ -71,13 +71,22 @@ const config = {
   				DEFAULT: 'hsl(var(--mainTitle))',
   				foreground: 'hsl(var(--mainTitle-foreground))'
   			},
+  			trim: {
+  				DEFAULT: 'hsl(var(--trim))',
+  				foreground: 'hsl(var(--trim-foreground))'
+  			},
   			spotlight: {
   				DEFAULT: 'hsl(var(--spotlight))',
   				foreground: 'hsl(var(--spotlight-foreground))',
   				highlight: 'hsl(var(--spotlight-highlight))'
   			}
   		},
+  		boxShadow: {
+  			// how cards lift off the page; set per theme in app/globals.css
+  			card: 'var(--shadow-card)'
+  		},
   		borderRadius: {
+  			xl: 'calc(var(--radius) + 6px)',
   			lg: 'var(--radius)',
   			md: 'calc(var(--radius) - 2px)',
   			sm: 'calc(var(--radius) - 4px)'

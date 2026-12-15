@@ -7,8 +7,10 @@ export const HOME_SECTIONS = [
   { id: "recent", label: "Recently viewed", description: "The last reports opened in this browser" },
   { id: "favorites", label: "Favorites", description: "Your starred reports" },
   { id: "categories", label: "Browse by category", description: "Report categories with counts" },
-  { id: "quickActions", label: "Quick actions", description: "Shortcuts to the tools your roles allow" },
 ] as const;
+// The tools a user's roles allow (grade distribution, document upload and so on) used
+// to be a "Quick actions" section here; they are the tabs in the header now
+// (app/components/MainNavTabs.tsx). A saved "quickActions" entry is dropped on read.
 
 export type HomeSectionId = (typeof HOME_SECTIONS)[number]["id"];
 

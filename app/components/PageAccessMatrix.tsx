@@ -108,7 +108,7 @@ export default function PageAccessMatrix({ roles, pageRoles: initial }: Props) {
               <tr key={role.id} className="group">
                 <th
                   scope="row"
-                  className="sticky left-0 z-10 whitespace-nowrap border-b border-r bg-background px-3 py-1.5 text-left font-normal group-hover:bg-muted"
+                  className="sticky left-0 z-10 whitespace-nowrap border-b border-r bg-card px-3 py-1.5 text-left font-normal group-hover:bg-muted"
                   title={role.role}
                 >
                   {formatRole(role)}

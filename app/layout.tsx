@@ -36,7 +36,7 @@ export default async function RootLayout({
 
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${fontSans.className} w-full bg-card/90 flex flex-col min-h-screen`} suppressHydrationWarning>
+      <body className={`${fontSans.className} w-full bg-background flex flex-col min-h-screen`} suppressHydrationWarning>
         <ThemeProvider
           attribute="class"
           defaultTheme="light"
@@ -49,7 +49,7 @@ export default async function RootLayout({
               {/* First stop for keyboard users: jump past the header */}
               <a
                 href="#main-content"
-                className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground focus:shadow-lg focus:ring-2 focus:ring-ring"
+                className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-card focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground focus:shadow-lg focus:ring-2 focus:ring-ring"
               >
                 Skip to main content
               </a>
@@ -64,7 +64,8 @@ export default async function RootLayout({
                 <MainHeader session={session} />
               </div>
               <main id="main-content" tabIndex={-1} className={`outline-hidden flex-grow flex justify-center overflow-y-auto ${isEmulating ? 'pt-0' : ''}`}>
-                <div className="px-4 w-[95%] lg:w-[90%] bg-background">
+                {/* the page column; MainHeader lines its content up with it */}
+                <div className="w-[95%] lg:w-[90%]">
                   {session ? children :
                     <UnauthorizedButton
                       home

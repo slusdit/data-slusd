@@ -32,7 +32,7 @@ const ActiveSchool = ({ activeSchool, schools, userId, variant = "header" }: Act
 
   const selectableSchools = schools ?? [];
   const hasMultipleSchools = selectableSchools.length > 1;
-  const textClass = variant === "card" ? "font-semibold" : "text-mainTitle-foreground font-semibold";
+  const textClass = variant === "card" ? "font-semibold" : "text-title-foreground text-base font-semibold";
 
   const handleSchoolChange = (schoolSc: string) => {
     setOpen(false);

@@ -64,7 +64,7 @@ export function HomeRecent({ reports, emptyHint }: { reports: SearchableReport[]
               <Link
                 href={reportHref(report)}
                 title={report.description || report.name}
-                className="flex max-w-[20rem] items-center gap-2 rounded-md border bg-card px-3 py-2 text-sm transition-colors hover:bg-accent hover:text-accent-foreground"
+                className="flex max-w-[20rem] items-center gap-2 rounded-lg border border-border/70 bg-card px-3 py-2 text-sm shadow-card transition-colors hover:border-primary hover:text-primary"
               >
                 <FileSpreadsheet className="h-4 w-4 shrink-0 text-muted-foreground" />
                 <span className="truncate">{report.name}</span>
@@ -94,7 +94,7 @@ export function HomeCategories({ reports, categories }: { reports: SearchableRep
           <li key={category.value}>
             <Link
               href={categoryHref(category.value)}
-              className="group flex h-full items-center justify-between gap-3 rounded-lg border bg-card p-4 transition-shadow hover:shadow-md"
+              className="group flex h-full items-center justify-between gap-3 rounded-xl border border-border/70 bg-card p-4 shadow-card transition-colors hover:border-primary"
             >
               <div className="min-w-0">
                 <div className="truncate font-medium group-hover:text-primary">{category.label}</div>

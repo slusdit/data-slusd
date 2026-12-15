@@ -65,7 +65,7 @@ export default async function Home() {
       />
 
       {/* Main Dashboard (the root layout provides the <main> landmark) */}
-      <div className="min-h-[calc(100vh-4rem)]">
+      <div className="min-h-[calc(100vh-7rem)]">
         <Dashboard
           user={user}
           activeSchool={user.activeSchool}

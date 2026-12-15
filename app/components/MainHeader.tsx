@@ -11,7 +11,8 @@ import { getReportCatalogueFor } from "@/lib/reportCatalogue";
 import ActiveSchool, { SelectableSchool } from "./ActiveSchool";
 import YearSelector from "./YearSelector";
 import CommandPalette from "./CommandPalette";
-import { navPagesFor } from "@/lib/navPages";
+import { navPagesFor, type NavPage } from "@/lib/navPages";
+import MainNavTabs from "./MainNavTabs";
 
 export default async function MainHeader({
   session,
@@ -22,6 +23,7 @@ export default async function MainHeader({
   let categories: (QueryCategory & { roles: { role: string }[] })[] = [];
   let queries: QueryWithCategory[] = [];
   let selectableSchools: SelectableSchool[] = [];
+  let pages: NavPage[] = [];
 
   if (session?.user) {
     const user = session.user as unknown as SessionUser;
@@ -51,97 +53,91 @@ export default async function MainHeader({
     categories = catalogue.categories;
     queries = catalogue.queries as unknown as QueryWithCategory[];
     selectableSchools = selectableResult;
+    pages = navPagesFor(user);
   }
 
-  // console.log(session.user)
+  // The header: a solid bar in the school colour (--title) holding the logo, search,
+  // active school, year and user menu, then the page tabs, all sitting on a line of
+  // the trim colour. Its content lines up with the page column in app/layout.tsx.
+  const sessionUser = session?.user ? (session.user as unknown as SessionUser) : null;
   return (
-    <header className="w-full sticky top-0 z-50">
-      <nav
-        aria-label="Main"
-        className={`
-            flex
-            h-[4.5rem]
-            items-center
-            justify-between
-            bg-title
-            text-title-foreground
-            mx-auto
-            text-xl
-            font-bold
-            border-b
-            border-title-foreground/60
-          `}
-      >
-        {/* Left section: Logo */}
-        <div className="flex items-center">
-          <Button
-            asChild
-            variant="link"
-            className="text-xl text-mainTitle-foreground font-bold hover"
-          >
-            <Link href="/">
-              <Image
-                src="/logos/slusd-logo.png"
-                alt="logo"
-                width={35}
-                height={35}
-                className="mr-2"
-              />
-              SLUSD Data
-            </Link>
-          </Button>
+    <header className="w-full border-b-4 border-trim bg-title text-title-foreground shadow-md print:hidden">
+      <div className="mx-auto w-[95%] lg:w-[90%]">
+        <div className="flex h-14 items-center justify-between gap-2 text-xl font-bold">
+          {/* Left section: Logo */}
+          <div className="flex min-w-0 items-center">
+            <Button
+              asChild
+              variant="link"
+              className="px-0 text-xl font-bold text-title-foreground"
+            >
+              <Link href="/">
+                <Image
+                  src="/logos/slusd-logo.png"
+                  alt=""
+                  width={36}
+                  height={36}
+                  className="mr-1"
+                />
+                <span className="max-sm:sr-only">SLUSD Data</span>
+              </Link>
+            </Button>
 
-          {/* Report search: the one way to reach a report from the header (search, favourites, categories) */}
-          {session?.user && (
-            <div className="ml-2">
-              <CommandPalette
-                reports={queries.map((q) => ({
-                  id: q.id,
-                  name: q.name,
-                  description: q.description,
-                  category: q.category ? { label: q.category.label, value: q.category.value } : null,
-                }))}
-                categories={categories.map((c) => ({ label: c.label, value: c.value }))}
-                pages={navPagesFor(session.user as unknown as SessionUser)}
-                favoriteIds={((session.user as unknown as SessionUser).favorites || []).map((f) => f.id)}
-              />
-            </div>
-          )}
-        </div>
+            {/* Report search: the one way to reach a report from the header (search, favourites, categories) */}
+            {sessionUser && (
+              <div className="ml-4">
+                <CommandPalette
+                  reports={queries.map((q) => ({
+                    id: q.id,
+                    name: q.name,
+                    description: q.description,
+                    category: q.category ? { label: q.category.label, value: q.category.value } : null,
+                  }))}
+                  categories={categories.map((c) => ({ label: c.label, value: c.value }))}
+                  pages={pages}
+                  favoriteIds={(sessionUser.favorites || []).map((f) => f.id)}
+                />
+              </div>
+            )}
+          </div>
 
-        {/* Center section: Active School (clickable if user has multiple schools) */}
-        {schoolInfo && (
-          <ActiveSchool
-            activeSchool={schoolInfo}
-            schools={selectableSchools}
-            userId={(session?.user as unknown as SessionUser)?.id}
-          />
-        )}
-
-        {/* Right section: year selector and user menu */}
-        <div className="flex items-center gap-2 pr-2">
-          {session?.user && (
-            <YearSelector
-              activeDbYear={(session.user as unknown as SessionUser).activeDbYear ?? 26}
-              userId={(session.user as unknown as SessionUser).id}
+          {/* Center section: Active School (clickable if user has multiple schools) */}
+          {schoolInfo && (
+            <ActiveSchool
+              activeSchool={schoolInfo}
+              schools={selectableSchools}
+              userId={sessionUser?.id}
             />
           )}
-          <UserMenu
-            user={
-              session?.user
-                ? {
-                    id: (session.user as unknown as SessionUser).id,
-                    name: session.user.name,
-                    email: session.user.email,
-                    image: session.user.image,
-                    admin: (session.user as unknown as SessionUser).admin,
-                    roles: (session.user as unknown as SessionUser).roles,
-                  }
-                : null
-            }
-          />
+
+          {/* Right section: year selector and user menu */}
+          <div className="flex items-center gap-2">
+            {sessionUser && (
+              <YearSelector
+                activeDbYear={sessionUser.activeDbYear ?? 26}
+                userId={sessionUser.id}
+              />
+            )}
+            <UserMenu
+              user={
+                sessionUser
+                  ? {
+                      id: sessionUser.id,
+                      name: sessionUser.name,
+                      email: sessionUser.email,
+                      image: sessionUser.image,
+                      admin: sessionUser.admin,
+                      roles: sessionUser.roles,
+                    }
+                  : null
+              }
+            />
+          </div>
         </div>
-      </nav>
+
+        {/* The pages this user may open, as tabs */}
+        {sessionUser && <MainNavTabs pages={pages} />}
+      </div>
     </header>
   );
 }

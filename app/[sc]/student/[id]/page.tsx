@@ -29,7 +29,7 @@ export default async function StudentDemoPage(
   if (!userCanViewStudentAt(user, sc)) {
     return (
       <div className="container mx-auto p-6">
-        <div className="bg-card rounded-lg shadow-lg p-6 text-center">
+        <div className="bg-card rounded-xl border border-border/70 shadow-card p-6 text-center">
           <h1 className="text-2xl font-bold mb-2">Access Denied</h1>
           <p className="text-muted-foreground mb-4">
             You do not have access to student records for this school.
@@ -46,7 +46,7 @@ export default async function StudentDemoPage(
 
   return (
     <div className="container mx-auto p-6">
-      <div className="bg-card rounded-lg shadow-lg p-6">
+      <div className="bg-card rounded-xl border border-border/70 shadow-card p-6">
           <BackButton />
           <h1 className="text-2xl font-bold mb-4 text-center">Student Details</h1>
           <div className="grid grid-cols-2 gap-4">

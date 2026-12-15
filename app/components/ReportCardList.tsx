@@ -87,7 +87,7 @@ export default function ReportCardList({ rows, hiddenColumns = [], totals }: Pro
       ) : (
         <ul className="space-y-3">
           {shown.map((row, index) => (
-            <li key={index} className="rounded-lg border bg-card p-3">
+            <li key={index} className="rounded-xl border border-border/70 bg-card p-3 shadow-card">
               {titleColumn && (
                 <h3 className="mb-2 break-words text-base font-semibold">
                   {formatCardValue(row[titleColumn], titleColumn) || "—"}

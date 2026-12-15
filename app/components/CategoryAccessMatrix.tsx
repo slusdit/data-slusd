@@ -109,11 +109,11 @@ export default function CategoryAccessMatrix({ categories, roles, reportCounts =
               ))}
             </tr>
             <tr>
-              <th scope="row" className="sticky left-0 top-[3.25rem] z-30 border-b border-r bg-background px-3 py-1.5 text-left text-xs font-normal text-muted-foreground">
+              <th scope="row" className="sticky left-0 top-[3.25rem] z-30 border-b border-r bg-card px-3 py-1.5 text-left text-xs font-normal text-muted-foreground">
                 Open to
               </th>
               {shownCategories.map((category) => (
-                <td key={category.id} className="sticky top-[3.25rem] z-10 border-b bg-background px-2 py-1.5 text-center text-xs">
+                <td key={category.id} className="sticky top-[3.25rem] z-10 border-b bg-card px-2 py-1.5 text-center text-xs">
                   {category.roles.length === 0 ? (
                     <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/60 bg-amber-50 px-2 py-0.5 font-medium text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
                       <TriangleAlert className="h-3 w-3" aria-hidden="true" />
@@ -133,7 +133,7 @@ export default function CategoryAccessMatrix({ categories, roles, reportCounts =
               <tr key={role.id} className="group">
                 <th
                   scope="row"
-                  className="sticky left-0 z-10 whitespace-nowrap border-b border-r bg-background px-3 py-1.5 text-left font-normal group-hover:bg-muted"
+                  className="sticky left-0 z-10 whitespace-nowrap border-b border-r bg-card px-3 py-1.5 text-left font-normal group-hover:bg-muted"
                   title={role.role}
                 >
                   {formatRole(role)}

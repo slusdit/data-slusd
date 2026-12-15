@@ -149,7 +149,7 @@ export default function AdminTabs({
             <div className="px-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground" aria-hidden="true">
               {group.label}
             </div>
-            <div className="inline-flex h-10 items-center rounded-md bg-muted p-1 text-muted-foreground">
+            <div className="inline-flex h-10 items-center rounded-lg bg-muted p-1 text-muted-foreground">
               {group.tabs.map((tab) => (
                 <TabsTrigger key={tab.id} value={tab.id} className="flex items-center gap-2">
                   <tab.icon className="h-4 w-4" />

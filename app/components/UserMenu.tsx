@@ -56,7 +56,7 @@ export default function UserMenu({ user }: UserMenuProps) {
   if (!user) {
     return (
       <Button
-        className="bg-primary hover:bg-primary/90 text-primary-foreground"
+        className="bg-trim text-trim-foreground hover:bg-trim/90"
         onClick={handleSignIn}
       >
         Sign in
@@ -80,18 +80,18 @@ export default function UserMenu({ user }: UserMenuProps) {
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
-          className="relative h-10 gap-2 px-2 hover:bg-title-foreground/10"
+          className="relative h-10 gap-2 px-2 hover:bg-title-foreground/10 hover:text-title-foreground"
         >
-          <Avatar className="h-8 w-8 border border-title-foreground/20">
+          <Avatar className="h-8 w-8 border border-title-foreground/30">
             <AvatarImage src={user.image || undefined} alt={user.name || "User"} />
-            <AvatarFallback className="bg-primary text-primary-foreground text-xs">
+            <AvatarFallback className="bg-trim text-trim-foreground text-xs font-bold">
               {userInitials}
             </AvatarFallback>
           </Avatar>
-          <span className="hidden sm:inline-block text-mainTitle-foreground text-sm font-medium max-w-[120px] truncate">
+          <span className="hidden sm:inline-block text-title-foreground text-sm font-medium max-w-[120px] truncate">
             {user.name?.split(" ")[0]}
           </span>
-          <ChevronDown className="h-4 w-4 text-mainTitle-foreground" />
+          <ChevronDown className="h-4 w-4 text-title-foreground" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-64" align="end" sideOffset={8}>
