@@ -32,6 +32,8 @@ export interface BuildChartOptionsInput {
   stacked?: boolean | null;
   /** next-themes resolved theme */
   theme?: string;
+  /** series colours in order (lib/chartPalette); the chart library's own when left out */
+  palette?: string[];
   height?: number;
   /** show the chart title (never shown on compact charts: the card header has it) */
   showTitle?: boolean;
@@ -94,6 +96,7 @@ export function buildChartOptions({
   type,
   stacked,
   theme,
+  palette,
   height,
   showTitle = true,
 }: BuildChartOptionsInput) {
@@ -121,11 +124,14 @@ export function buildChartOptions({
         }))
       : shaped;
 
+  const baseTheme = theme === "dark" ? `${BASE_THEME}-dark` : BASE_THEME;
   const base = {
     // without an explicit height AG Charts fills its container
     ...(height !== undefined ? { height } : {}),
     ...(showTitle && !isCompact ? { title: { text: title || "Data Chart", fontSize: 16 } } : {}),
-    theme: theme === "dark" ? `${BASE_THEME}-dark` : BASE_THEME,
+    theme: palette?.length ? { baseTheme, palette: { fills: palette, strokes: palette } } : baseTheme,
+    // the chart sits on a card; the library's own background is a different shade
+    background: { visible: false },
     data,
   };
 

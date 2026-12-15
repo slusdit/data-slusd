@@ -98,6 +98,7 @@ import FavoriteStarSwitch from "@/app/components/FavoriteStarSwitch";
 import { SessionUser } from "@/auth";
 import { TotalSpec, computeTotalsRow, pickLabelColumn } from "@/lib/reportTotals";
 import { buildChartOptions } from "@/lib/chartOptions";
+import { pageChartPalette } from "@/lib/chartPalette";
 import { chartTypeOptions as listChartTypes } from "@/lib/chartTypes";
 import { MAX_ROWS_LABEL } from "@/lib/reportLimits";
 import { addToReportHistory, getReportView, saveReportView } from "@/lib/reportHistory";
@@ -303,6 +304,7 @@ export default function QueryPageClient({
       type: chartType,
       stacked: query.chartStackKey,
       theme: resolvedTheme,
+      palette: pageChartPalette(resolvedTheme),
       height: 400,
     });
   }, [query, data, selectedRows, filteredData, resolvedTheme, chartType]);
@@ -438,7 +440,7 @@ export default function QueryPageClient({
   // Error state
   if (error) {
     return (
-      <div className="container mx-auto px-4 py-6">
+      <div className="w-full py-6">
         <div role="alert" className="flex flex-col items-center justify-center min-h-[400px] text-center">
           <AlertCircle className="h-16 w-16 text-destructive mb-4" />
           <h2 className="text-xl font-semibold mb-2">Something went wrong</h2>
@@ -454,7 +456,7 @@ export default function QueryPageClient({
   // Nothing came back: say so, and keep the way out (breadcrumb) and the way to retry
   if (!data || data.length === 0) {
     return (
-      <div className="container mx-auto px-4 py-6">
+      <div className="w-full py-6">
         <PageHeader
           title={query.name}
           description={query.description || undefined}
@@ -519,7 +521,7 @@ export default function QueryPageClient({
   );
 
   return (
-    <div className="container mx-auto px-4 py-6 space-y-4 print:p-0">
+    <div className="w-full py-6 space-y-4 print:p-0">
       {/* Print styles */}
       <style jsx global>{`
         @media print {
@@ -559,7 +561,7 @@ export default function QueryPageClient({
       {truncated && (
         <div
           role="status"
-          className="no-print rounded-md border border-yellow-500/50 bg-yellow-500/10 px-4 py-3 text-sm"
+          className="no-print notice-warning rounded-md border px-4 py-3 text-sm"
         >
           <span className="font-semibold">Showing the first {MAX_ROWS_LABEL} rows.</span> This report
           returned more rows than can be displayed; refine the query or add filters to see a

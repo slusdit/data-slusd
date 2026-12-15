@@ -62,7 +62,7 @@ export default async function MainHeader({
   const sessionUser = session?.user ? (session.user as unknown as SessionUser) : null;
   return (
     <header className="w-full border-b-4 border-trim bg-title text-title-foreground shadow-md print:hidden">
-      <div className="mx-auto w-[95%] lg:w-[90%]">
+      <div className="w-full px-3 sm:px-5 lg:px-8">
         <div className="flex h-[4.5rem] items-center justify-between gap-2 text-xl font-bold">
           {/* Left section: the active school as the title of the bar (a picker when the user
               has more than one); signed out, the district logo and site name */}

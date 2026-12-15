@@ -4,12 +4,16 @@
 // "primary" / "secondary" / "accent" colours) and checked against its logo:
 //   - color: the header bar, buttons, links and selected things
 //   - trim:  the line under the header and small highlights
-// Everything else (page, cards, text, borders) stays the neutral set in app/globals.css.
+// The page, cards and borders keep the lightness of the neutral set in app/globals.css
+// but lean faintly toward the school colour (surfaceTokens), so a red school does not
+// sit on a blue-grey page. Text and status colours are not changed.
 //
 // The light and dark values of the "School colours" tokens are worked out from those two
 // colours here, and adjusted until text on them is readable (WCAG AA, 4.5:1), so a new
 // school only needs its two colours. The root layout writes the active school's tokens
 // into the page (schoolThemeCss); the district theme in globals.css is the fallback.
+
+import type { ChartHue } from "./chartPalette";
 
 export type LogoPlate = "white" | "color";
 
@@ -18,6 +22,8 @@ export type SchoolTheme = {
   name: string;
   color: string;
   trim: string;
+  /** the chart hue nearest the school colour; its charts start there (lib/chartPalette) */
+  chartHue: ChartHue;
   /**
    * What the logo needs behind it to be seen. "white": a dark or see-through logo that
    * disappears on the coloured header. "color": a white logo that disappears on white
@@ -26,22 +32,22 @@ export type SchoolTheme = {
   logoPlate?: LogoPlate;
 };
 
-const SLVA: SchoolTheme = { name: "San Leandro Virtual Academy", color: "#060644", trim: "#FFC521", logoPlate: "white" };
+const SLVA: SchoolTheme = { name: "San Leandro Virtual Academy", color: "#060644", trim: "#FFC521", chartHue: "blue", logoPlate: "white" };
 
 /** Keyed by Aeries school code (SchoolInfo.sc). The district (0) uses globals.css as is. */
 export const SCHOOL_THEMES: Record<string, SchoolTheme> = {
-  "2": { name: "Garfield Elementary", color: "#0A46B8", trim: "#FFD801" },
-  "3": { name: "Jefferson Elementary", color: "#3E0D90", trim: "#FFC521", logoPlate: "white" },
-  "4": { name: "Madison Elementary", color: "#952940", trim: "#CEAC61", logoPlate: "white" },
-  "5": { name: "McKinley Elementary", color: "#DE3A15", trim: "#FDC522" },
-  "6": { name: "Monroe Elementary", color: "#0E4F90", trim: "#FFC521", logoPlate: "white" },
-  "7": { name: "Roosevelt Elementary", color: "#618025", trim: "#F4C528" },
-  "8": { name: "Washington Elementary", color: "#4169E1", trim: "#82B422" },
-  "9": { name: "Halkin Elementary", color: "#0A3764", trim: "#FFC521", logoPlate: "white" },
-  "11": { name: "Bancroft Middle School", color: "#19125E", trim: "#D1AD4E" },
-  "12": { name: "Muir Middle School", color: "#A60012", trim: "#CB6873", logoPlate: "white" },
-  "15": { name: "Lincoln High School", color: "#9F0E2D", trim: "#E9D5D9", logoPlate: "color" },
-  "16": { name: "San Leandro High School", color: "#A3343A", trim: "#7FB6D9", logoPlate: "white" },
+  "2": { name: "Garfield Elementary", color: "#0A46B8", trim: "#FFD801", chartHue: "blue" },
+  "3": { name: "Jefferson Elementary", color: "#3E0D90", trim: "#FFC521", chartHue: "violet", logoPlate: "white" },
+  "4": { name: "Madison Elementary", color: "#952940", trim: "#CEAC61", chartHue: "red", logoPlate: "white" },
+  "5": { name: "McKinley Elementary", color: "#DE3A15", trim: "#FDC522", chartHue: "orange" },
+  "6": { name: "Monroe Elementary", color: "#0E4F90", trim: "#FFC521", chartHue: "blue", logoPlate: "white" },
+  "7": { name: "Roosevelt Elementary", color: "#618025", trim: "#F4C528", chartHue: "green" },
+  "8": { name: "Washington Elementary", color: "#4169E1", trim: "#82B422", chartHue: "blue" },
+  "9": { name: "Halkin Elementary", color: "#0A3764", trim: "#FFC521", chartHue: "blue", logoPlate: "white" },
+  "11": { name: "Bancroft Middle School", color: "#19125E", trim: "#D1AD4E", chartHue: "violet" },
+  "12": { name: "Muir Middle School", color: "#A60012", trim: "#CB6873", chartHue: "red", logoPlate: "white" },
+  "15": { name: "Lincoln High School", color: "#9F0E2D", trim: "#E9D5D9", chartHue: "red", logoPlate: "color" },
+  "16": { name: "San Leandro High School", color: "#A3343A", trim: "#7FB6D9", chartHue: "red", logoPlate: "white" },
   "60": SLVA,
   "61": SLVA,
   "62": SLVA,
@@ -108,14 +114,54 @@ function untilReadable(color: Hsl, against: Hsl, step: -1 | 1): Hsl {
 /** "238 49% 33%": the channel form the tokens in globals.css use. */
 export const channels = ({ h, s, l }: Hsl) => `${Math.round(h)} ${Math.round(s)}% ${Math.round(l)}%`;
 
-// The surfaces school colours sit on, from app/globals.css (--card, light and dark).
-const LIGHT_CARD: Hsl = { h: 225, s: 40, l: 99 };
-const DARK_CARD: Hsl = { h: 234, s: 26, l: 14 };
-
 export type SchoolTokens = Record<
-  "title" | "title-foreground" | "trim" | "trim-foreground" | "primary" | "primary-foreground" | "ring",
+  | "title"
+  | "title-foreground"
+  | "trim"
+  | "trim-foreground"
+  | "primary"
+  | "primary-foreground"
+  | "ring"
+  | "background"
+  | "card"
+  | "popover"
+  | "secondary"
+  | "muted"
+  | "accent"
+  | "border"
+  | "input",
   Hsl
 >;
+
+/**
+ * The neutral surfaces of app/globals.css in the school's hue: the same lightness, and a
+ * saturation low enough that they still read as grey (lower again in dark mode, where
+ * colour shows more).
+ */
+function surfaceTokens(hue: number, mode: "light" | "dark") {
+  const at = (s: number, l: number): Hsl => ({ h: hue, s, l });
+  return mode === "light"
+    ? {
+        background: at(16, 93),
+        card: at(30, 99),
+        popover: at(0, 100),
+        secondary: at(16, 91),
+        muted: at(14, 92),
+        accent: at(22, 90),
+        border: at(12, 85),
+        input: at(12, 74),
+      }
+    : {
+        background: at(20, 8),
+        card: at(16, 14),
+        popover: at(16, 16),
+        secondary: at(16, 21),
+        muted: at(14, 20),
+        accent: at(18, 24),
+        border: at(12, 24),
+        input: at(10, 40),
+      };
+}
 
 /** Ink for text on a colour: near-black in the colour's own hue, or white, whichever reads. */
 function inkOn(color: Hsl): Hsl {
@@ -127,6 +173,8 @@ function inkOn(color: Hsl): Hsl {
 export function schoolTokens(theme: SchoolTheme): { light: SchoolTokens; dark: SchoolTokens } {
   const color = hexToHsl(theme.color);
   const trim = hexToHsl(theme.trim);
+  const lightSurfaces = surfaceTokens(color.h, "light");
+  const darkSurfaces = surfaceTokens(color.h, "dark");
 
   // Light: the school colour itself, darkened only if white text would not read on it.
   const title = untilReadable(color, WHITE, -1);
@@ -134,7 +182,7 @@ export function schoolTokens(theme: SchoolTheme): { light: SchoolTokens; dark: S
   // Dark: the header is a deep shade of the colour; buttons and links are a light tint
   // of it (a deep colour would vanish on the dark cards).
   const darkTitle: Hsl = { h: color.h, s: Math.min(color.s, 70), l: Math.min(Math.max(color.l * 0.7, 17), 24) };
-  const tint = untilReadable({ h: color.h, s: Math.min(Math.max(color.s, 55), 90), l: 76 }, DARK_CARD, 1);
+  const tint = untilReadable({ h: color.h, s: Math.min(Math.max(color.s, 55), 90), l: 76 }, darkSurfaces.card, 1);
   // a trim colour too dark to show as a line on the dark page is lifted
   const darkTrim: Hsl = { ...trim, l: Math.max(trim.l, 55) };
 
@@ -144,9 +192,10 @@ export function schoolTokens(theme: SchoolTheme): { light: SchoolTokens; dark: S
       "title-foreground": WHITE,
       trim,
       "trim-foreground": inkOn(trim),
-      primary: untilReadable(title, LIGHT_CARD, -1),
+      primary: untilReadable(title, lightSurfaces.card, -1),
       "primary-foreground": WHITE,
       ring: { ...title, l: Math.min(title.l + 12, 60) },
+      ...lightSurfaces,
     },
     dark: {
       title: darkTitle,
@@ -156,6 +205,7 @@ export function schoolTokens(theme: SchoolTheme): { light: SchoolTokens; dark: S
       primary: tint,
       "primary-foreground": { h: color.h, s: Math.min(color.s, 45), l: 12 },
       ring: tint,
+      ...darkSurfaces,
     },
   };
 }

@@ -32,7 +32,7 @@ const uploadIEP = () => {
       <Card className="mb-6">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Info className="w-5 h-5 text-blue-600" />
+            <Info className="w-5 h-5 text-primary" />
             How to Upload IEP Documents
           </CardTitle>
           <CardDescription>

@@ -50,7 +50,7 @@ export default async function AIQueryPage() {
   const isDistrictWide = activeSchool === 0;
 
   return (
-    <div className="container mx-auto py-6 max-w-5xl">
+    <div className="w-full py-6">
       <PageHeader
         title="AI Query Builder"
         description="Describe what data you need in plain English and let AI generate the SQL query for you."

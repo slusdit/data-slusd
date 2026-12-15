@@ -11,9 +11,8 @@ import {
   type Hsl,
 } from "./schoolThemes";
 
-const LIGHT_CARD: Hsl = { h: 225, s: 40, l: 99 };
-const DARK_CARD: Hsl = { h: 234, s: 26, l: 14 };
-const DARK_PAGE: Hsl = { h: 234, s: 30, l: 8 };
+const INK: Record<"light" | "dark", Hsl> = { light: { h: 232, s: 36, l: 14 }, dark: { h: 226, s: 40, l: 96 } };
+const MUTED_INK: Record<"light" | "dark", Hsl> = { light: { h: 230, s: 14, l: 38 }, dark: { h: 228, s: 20, l: 72 } };
 
 describe("colour arithmetic", () => {
   it("reads a hex colour as hue, saturation and lightness", () => {
@@ -49,19 +48,23 @@ describe("school themes", () => {
   for (const [sc, theme] of Object.entries(SCHOOL_THEMES)) {
     it(`${theme.name} (${sc}) is readable in light and dark`, () => {
       const { light, dark } = schoolTokens(theme);
-      for (const [mode, tokens, card] of [
-        ["light", light, LIGHT_CARD],
-        ["dark", dark, DARK_CARD],
+      for (const [mode, tokens] of [
+        ["light", light],
+        ["dark", dark],
       ] as const) {
         const check = (a: Hsl, b: Hsl, what: string) =>
           assert.ok(contrast(a, b) >= 4.5, `${mode}: ${what} is ${contrast(a, b).toFixed(2)}:1`);
         check(tokens["title-foreground"], tokens.title, "header text");
         check(tokens["trim-foreground"], tokens.trim, "text on the trim colour");
         check(tokens["primary-foreground"], tokens.primary, "button text");
-        check(tokens.primary, card, "links on a card");
+        check(tokens.primary, tokens.card, "links on a card");
+        // the tinted surfaces still carry the site's text colours
+        check(INK[mode], tokens.background, "text on the page");
+        check(MUTED_INK[mode], tokens.background, "muted text on the page");
+        check(MUTED_INK[mode], tokens.muted, "muted text on a muted block");
       }
       // the line under the header has to show against the dark page
-      assert.ok(contrast(dark.trim, DARK_PAGE) >= 3, "dark: trim line against the page");
+      assert.ok(contrast(dark.trim, dark.background) >= 3, "dark: trim line against the page");
     });
   }
 

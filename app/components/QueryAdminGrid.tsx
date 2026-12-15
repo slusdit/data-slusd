@@ -98,7 +98,7 @@ const accessOf = (query: AdminQuery, context: GridContext): ReportAccess =>
   });
 
 const EVERYONE_BADGE =
-  "inline-flex items-center gap-1 rounded-full border border-amber-400/60 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-950/40 dark:text-amber-200";
+  "inline-flex items-center gap-1 rounded-full border border-current/50/60 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-950/40 dark:text-amber-200";
 
 function NameCell({ data, value, context }: CustomCellRendererProps<AdminQuery, string, GridContext>) {
   if (!data) return null;
@@ -106,7 +106,7 @@ function NameCell({ data, value, context }: CustomCellRendererProps<AdminQuery, 
     <Link
       href={`/query/${categoryOf(data, context)?.value?.toLowerCase() || "general"}/${data.id}`}
       target="_blank"
-      className="text-blue-500 hover:underline flex items-center gap-1"
+      className="text-primary hover:underline flex items-center gap-1"
     >
       {value}
       <ExternalLink className="h-3 w-3" />
@@ -170,7 +170,7 @@ function ActionsCell({ data, context }: CustomCellRendererProps<AdminQuery, unkn
         variant="ghost"
         size="sm"
         onClick={() => context.onDelete(data)}
-        className="h-7 w-7 p-0 text-red-500 hover:text-red-700"
+        className="h-7 w-7 p-0 text-destructive hover:text-destructive/80"
         aria-label={`Delete ${data.name}`}
         title="Delete"
       >

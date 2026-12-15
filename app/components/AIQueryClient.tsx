@@ -84,8 +84,8 @@ const RECENT_PROMPTS_KEY = 'ai-query-recent';
 const RECENT_PROMPTS_MAX = 10;
 
 function stageIcon(step: ProgressStep) {
-  if (step.status === 'failed') return <AlertCircle className="h-4 w-4 text-amber-600" />;
-  if (step.status === 'done') return <Check className="h-4 w-4 text-green-600" />;
+  if (step.status === 'failed') return <AlertCircle className="h-4 w-4 ink-warning" />;
+  if (step.status === 'done') return <Check className="h-4 w-4 ink-success" />;
   return <Loader2 className="h-4 w-4 animate-spin text-primary" />;
 }
 
@@ -457,7 +457,7 @@ export function AIQueryClient({
               <span>Results ({result.rowCount.toLocaleString()} rows)</span>
               <div className="flex items-center gap-2">
                 {canEditQueries && result.attemptCount > 1 && (
-                  <Badge variant="outline" className="text-amber-600 border-amber-400 font-normal">
+                  <Badge variant="outline" className="ink-warning border-current/50 font-normal">
                     <RefreshCw className="h-3 w-3 mr-1" /> auto-repaired ({result.attemptCount} attempts)
                   </Badge>
                 )}
@@ -521,7 +521,7 @@ export function AIQueryClient({
               <CardContent className="space-y-4 pt-0">
                 <div className="flex gap-2">
                   <Button variant="outline" size="sm" onClick={copyToClipboard}>
-                    {copied ? <Check className="h-4 w-4 mr-1 text-green-500" /> : <Copy className="h-4 w-4 mr-1" />}
+                    {copied ? <Check className="h-4 w-4 mr-1 ink-success" /> : <Copy className="h-4 w-4 mr-1" />}
                     {copied ? 'Copied!' : 'Copy SQL'}
                   </Button>
                   <Button size="sm" onClick={rerunQuery} disabled={isRerunning}>
@@ -537,7 +537,7 @@ export function AIQueryClient({
                 {result.warnings.length > 0 && (
                   <div className="space-y-1">
                     {result.warnings.map((warning, i) => (
-                      <p key={i} className="text-sm text-amber-600 flex items-center gap-2">
+                      <p key={i} className="text-sm ink-warning flex items-center gap-2">
                         <AlertCircle className="h-3.5 w-3.5" /> {warning}
                       </p>
                     ))}
@@ -549,7 +549,7 @@ export function AIQueryClient({
                   <div className="border-t pt-4 space-y-4">
                     <div className="flex items-center justify-between">
                       <span className="flex items-center gap-2 text-sm font-medium">
-                        <Bug className="h-4 w-4 text-amber-500" />
+                        <Bug className="h-4 w-4 ink-warning" />
                         Generation attempts ({result.debugInfo.totalAttempts})
                       </span>
                       <Button variant="outline" size="sm" onClick={() => setShowDebugInfo(!showDebugInfo)}>
@@ -563,12 +563,12 @@ export function AIQueryClient({
                             Attempt {attempt.attemptNumber}
                           </Badge>
                           {!attempt.validation.valid && (
-                            <Badge variant="outline" className="text-red-600 border-red-400">
+                            <Badge variant="outline" className="text-destructive border-destructive/50">
                               <AlertCircle className="h-3 w-3 mr-1" /> Invalid
                             </Badge>
                           )}
                           {attempt.executionError && (
-                            <Badge variant="outline" className="text-red-600 border-red-400">
+                            <Badge variant="outline" className="text-destructive border-destructive/50">
                               <AlertCircle className="h-3 w-3 mr-1" /> Execution failed
                             </Badge>
                           )}
@@ -579,13 +579,13 @@ export function AIQueryClient({
                         {attempt.validation.errors.length > 0 && (
                           <div className="bg-red-50 dark:bg-red-950/30 p-3 rounded-md space-y-1">
                             {attempt.validation.errors.map((e, i) => (
-                              <p key={i} className="text-xs text-red-600">{e}</p>
+                              <p key={i} className="text-xs text-destructive">{e}</p>
                             ))}
                           </div>
                         )}
                         {attempt.executionError && (
                           <div className="bg-red-50 dark:bg-red-950/30 p-3 rounded-md">
-                            <p className="text-xs text-red-600">{attempt.executionError}</p>
+                            <p className="text-xs text-destructive">{attempt.executionError}</p>
                           </div>
                         )}
                         {index < result.debugInfo!.attempts.length - 1 && <Separator />}

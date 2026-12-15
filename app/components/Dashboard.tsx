@@ -34,6 +34,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { runSavedQuery } from "@/lib/actions/runSavedQuery";
 import { resetHomeSettings, saveHomeSettings } from "@/lib/actions/preferences";
 import { buildChartOptions } from "@/lib/chartOptions";
+import { pageChartPalette } from "@/lib/chartPalette";
 import {
   DEFAULT_HOME_PREFS,
   SNAPSHOT_METRICS,
@@ -239,6 +240,7 @@ export default function Dashboard({
         type: favorite.chartTypeKey,
         stacked: favorite.chartStackKey,
         theme: resolvedTheme,
+        palette: pageChartPalette(resolvedTheme),
         height: 220,
       } as Parameters<typeof buildChartOptions>[0]);
     }

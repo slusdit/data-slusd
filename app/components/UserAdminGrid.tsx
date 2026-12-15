@@ -224,7 +224,7 @@ export default function UserAdminGrid({
         cellRenderer: (params: any) => (
           <a
             href={`mailto:${params.value}`}
-            className="text-blue-500 hover:underline"
+            className="text-primary hover:underline"
             onClick={(e) => e.stopPropagation()}
           >
             {params.value}
@@ -408,7 +408,7 @@ export default function UserAdminGrid({
                 variant="ghost"
                 size="sm"
                 onClick={() => handleEmulate(params.data)}
-                className="h-7 w-7 p-0 text-blue-500 hover:text-blue-700"
+                className="h-7 w-7 p-0 text-primary hover:text-primary/80"
                 title={`View as ${params.data.name}`}
                 disabled={emulatingUserId === params.data.id}
               >
@@ -433,7 +433,7 @@ export default function UserAdminGrid({
               variant="ghost"
               size="sm"
               onClick={() => handleDelete(params.data)}
-              className="h-7 w-7 p-0 text-red-500 hover:text-red-700"
+              className="h-7 w-7 p-0 text-destructive hover:text-destructive/80"
               title="Delete user"
               aria-label="Delete user"
             >
@@ -947,7 +947,7 @@ export default function UserAdminGrid({
                 <div className="grid grid-cols-2 gap-4">
                   {/* added schools are picked above, under School Access */}
                   <div className="space-y-2">
-                    <Label htmlFor="blockedSchools" className="text-red-600 dark:text-red-400">
+                    <Label htmlFor="blockedSchools" className="text-destructive dark:text-red-400">
                       Block Schools (codes)
                     </Label>
                     <Input
@@ -962,7 +962,7 @@ export default function UserAdminGrid({
                     </p>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="addedRoles" className="text-green-600 dark:text-green-400">
+                    <Label htmlFor="addedRoles" className="ink-success dark:text-green-400">
                       Add Roles
                     </Label>
                     <Input
@@ -977,7 +977,7 @@ export default function UserAdminGrid({
                     </p>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="blockedRoles" className="text-red-600 dark:text-red-400">
+                    <Label htmlFor="blockedRoles" className="text-destructive dark:text-red-400">
                       Block Roles
                     </Label>
                     <Input

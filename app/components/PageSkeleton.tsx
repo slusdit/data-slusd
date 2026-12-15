@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 function LoadingRegion({ label, children, className = "" }: { label: string; children: ReactNode; className?: string }) {
   return (
-    <div role="status" aria-busy="true" className={`container mx-auto px-4 py-6 ${className}`}>
+    <div role="status" aria-busy="true" className={`w-full py-6 ${className}`}>
       <span className="sr-only">{label}</span>
       <div aria-hidden="true" className="space-y-4">
         {children}

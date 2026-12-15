@@ -186,7 +186,7 @@ export default function StudentGradesDetail({ data: row }: ICellRendererParams<G
           <p className="text-sm font-medium">Loading student data...</p>
         </div>
       ) : state.error ? (
-        <div className="flex-1 p-8 text-center text-red-500">
+        <div className="flex-1 p-8 text-center text-destructive">
           <p>Error: {state.error}</p>
           <p className="text-sm mt-2">Please try again or contact support if the issue persists.</p>
         </div>

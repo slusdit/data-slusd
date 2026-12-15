@@ -70,7 +70,7 @@ export default async function CustomQueryPage() {
   const isDistrictWide = activeSchool === 0;
 
   return (
-    <div className="container mx-auto py-6 max-w-6xl">
+    <div className="w-full py-6">
       <PageHeader
         title="Custom Query Builder"
         description="Build queries by selecting filters. No AI required - fast and predictable results."

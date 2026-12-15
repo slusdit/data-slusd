@@ -10,12 +10,19 @@
  */
 import { colorSchemeDarkBlue, themeQuartz, type Theme } from "ag-grid-community";
 
-// Hex copies of the neutral tokens in app/globals.css (--card, --muted, --border). The
-// accent (selection, checkboxes, focus) follows --primary, so it changes with the
-// active school's theme (lib/schoolThemes).
-const ACCENT = "hsl(var(--primary))";
-const LIGHT = { surface: "#fcfcfe", header: "#eef0f7", border: "#d0d5e2", ink: "#171a31", accent: ACCENT };
-const DARK = { surface: "#1a1c2d", header: "#282a3e", border: "#31344a", ink: "#f1f3f9", accent: ACCENT };
+// Every colour is a token from app/globals.css, so the grids follow light and dark and the
+// active school's theme (lib/schoolThemes) without a rebuild. AG Grid writes these into
+// its own CSS variables and mixes its other colours from them in CSS.
+const token = (name: string) => `hsl(var(--${name}))`;
+const COLORS = {
+  surface: token("card"),
+  header: token("muted"),
+  border: token("border"),
+  ink: token("card-foreground"),
+  accent: token("primary"),
+};
+const LIGHT = COLORS;
+const DARK = COLORS;
 
 const dataGridLight: Theme = themeQuartz.withParams({
   backgroundColor: LIGHT.surface,

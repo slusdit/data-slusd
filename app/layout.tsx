@@ -13,7 +13,7 @@ import {
 import EmulationBanner from "./components/EmulationBanner";
 import StudentPanelHost from "./components/StudentPanel";
 import { StartPageMarker } from "./components/home/StartPage";
-import { schoolThemeCss } from "@/lib/schoolThemes";
+import { schoolThemeCss, schoolThemeFor } from "@/lib/schoolThemes";
 
 const fontSans = FontSans({
   subsets: ["latin"],
@@ -39,7 +39,7 @@ export default async function RootLayout({
 
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${fontSans.className} w-full bg-background flex flex-col min-h-screen`} suppressHydrationWarning>
+      <body className={`${fontSans.className} w-full bg-background flex flex-col min-h-screen`} data-chart-hue={schoolThemeFor(user?.activeSchool)?.chartHue ?? "blue"} suppressHydrationWarning>
         {schoolCss && <style dangerouslySetInnerHTML={{ __html: schoolCss }} />}
         <ThemeProvider
           attribute="class"
@@ -64,12 +64,24 @@ export default async function RootLayout({
                   realUser={user.realUser}
                 />
               )}
-              <div className={`sticky ${isEmulating ? 'top-[32px]' : 'top-0'} z-40`}>
+              {/* Signed in, the header's top row (4.5rem: school, search, year, user) scrolls away
+                  and only the tab row stays stuck to the top, so grids keep their height. */}
+              <div
+                className={`sticky z-40 ${
+                  session
+                    ? isEmulating
+                      ? 'top-[calc(32px-4.5rem)]'
+                      : 'top-[-4.5rem]'
+                    : isEmulating
+                      ? 'top-[32px]'
+                      : 'top-0'
+                }`}
+              >
                 <MainHeader session={session} />
               </div>
               <main id="main-content" tabIndex={-1} className={`outline-hidden flex-grow flex justify-center overflow-y-auto ${isEmulating ? 'pt-0' : ''}`}>
                 {/* the page column; MainHeader lines its content up with it */}
-                <div className="w-[95%] lg:w-[90%]">
+                <div className="w-full px-3 sm:px-5 lg:px-8">
                   {session ? children :
                     <UnauthorizedButton
                       home

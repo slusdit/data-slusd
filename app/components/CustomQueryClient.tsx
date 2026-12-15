@@ -978,7 +978,7 @@ export function CustomQueryClient({
                   <div className="flex items-center gap-2 text-muted-foreground">
                     <span className="font-medium">Detected filters:</span>
                     {detectedCount === 0 && (
-                      <span className="text-amber-600">No filters detected. Try being more specific.</span>
+                      <span className="ink-warning">No filters detected. Try being more specific.</span>
                     )}
                   </div>
                   <div className="flex flex-wrap gap-1">
@@ -1105,7 +1105,7 @@ export function CustomQueryClient({
                   <span>Generated SQL</span>
                   <Button variant="outline" size="sm" onClick={copyToClipboard}>
                     {queryState.copied ? (
-                      <Check className="h-4 w-4 mr-1 text-green-500" />
+                      <Check className="h-4 w-4 mr-1 ink-success" />
                     ) : (
                       <Copy className="h-4 w-4 mr-1" />
                     )}

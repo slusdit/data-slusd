@@ -200,7 +200,7 @@ export default function FragmentAdminGrid({
               variant="ghost"
               size="sm"
               onClick={() => handleDelete(params.data)}
-              className="h-7 w-7 p-0 text-red-500 hover:text-red-700"
+              className="h-7 w-7 p-0 text-destructive hover:text-destructive/80"
             >
               <Trash2 className="h-4 w-4" />
             </Button>

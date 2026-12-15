@@ -48,6 +48,8 @@ export default function CommandPalette({ reports, pages, favoriteIds = NO_FAVORI
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey)) {
         event.preventDefault();
+        // the search box scrolls away with the top of the header; bring it back
+        window.scrollTo({ top: 0 });
         inputRef.current?.focus();
         inputRef.current?.select();
       }

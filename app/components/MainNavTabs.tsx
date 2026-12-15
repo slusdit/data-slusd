@@ -13,11 +13,16 @@ import type { NavPage } from "@/lib/navPages";
 /** Reached from the user menu, not a tab. */
 const NOT_TABS = ["profile"];
 
+/** Reports and report categories are opened from Home, so they keep its tab lit. */
+const HOME_SECTIONS = ["/query"];
+const isUnder = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
+
 /** The tab the current address belongs to: the longest tab href it sits under. */
 export function activeTabKey(pages: readonly NavPage[], pathname: string): string | null {
   let best: NavPage | null = null;
   for (const page of pages) {
-    const under = page.href === "/" ? pathname === "/" : pathname === page.href || pathname.startsWith(`${page.href}/`);
+    const under =
+      page.href === "/" ? pathname === "/" || HOME_SECTIONS.some((href) => isUnder(pathname, href)) : isUnder(pathname, page.href);
     if (under && (!best || page.href.length > best.href.length)) best = page;
   }
   return best?.key ?? null;

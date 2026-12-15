@@ -225,6 +225,37 @@
   }
 }
 
+/* Status colours: notices (a tinted block with its own text colour) and inline text.
+   These do not change with the school theme: red still means something went wrong. */
+:root {
+  --ink-info: 212 80% 34%;
+  --ink-success: 150 70% 24%;
+  --ink-warning: 32 90% 28%;
+  --ink-danger: 354 85% 36%;
+}
+.dark {
+  --ink-info: 212 90% 74%;
+  --ink-success: 150 55% 62%;
+  --ink-warning: 40 92% 64%;
+  --ink-danger: 0 90% 76%;
+}
+.ink-info { color: hsl(var(--ink-info)); }
+.ink-success { color: hsl(var(--ink-success)); }
+.ink-warning { color: hsl(var(--ink-warning)); }
+.ink-danger { color: hsl(var(--ink-danger)); }
+.notice-info,
+.notice-success,
+.notice-warning,
+.notice-danger {
+  color: hsl(var(--notice));
+  background-color: hsl(var(--notice) / 0.09);
+  border-color: hsl(var(--notice) / 0.4);
+}
+.notice-info { --notice: var(--ink-info); }
+.notice-success { --notice: var(--ink-success); }
+.notice-warning { --notice: var(--ink-warning); }
+.notice-danger { --notice: var(--ink-danger); }
+
 /* Data grids lift off the page like cards do. Not when the grid already sits in a card,
    a dialog or a side panel, or is the detail grid inside another grid. */
 .ag-root-wrapper {
