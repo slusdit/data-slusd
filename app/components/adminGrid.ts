@@ -4,10 +4,11 @@
 // list costs nothing, and search, sort and select-all work over everything at once.
 
 /**
- * Fills the window below the page header and the grid's toolbar, so the grid's own
- * scrollbar is the only one needed. Never shorter than about ten rows.
+ * The grid's height on phone-width screens and before FillHeight has measured the
+ * window. On wider screens FillHeight gives the grid exactly the room left below its
+ * toolbar, so the grid's own scrollbar is the only one needed.
  */
-export const ADMIN_GRID_HEIGHT = "h-[calc(100vh-280px)] min-h-[480px]";
+export const ADMIN_GRID_HEIGHT = "h-[70vh] min-h-[360px]";
 
 /** Row counts at the bottom of the grid, in place of the pager: total, filtered, selected. */
 export const ADMIN_STATUS_BAR = {

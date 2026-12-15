@@ -12,7 +12,7 @@ export default async function GradeDistributionPage() {
 
     if (!session) {
         return (
-            <div className="container mx-auto p-4">
+            <div className="w-full py-4">
                 <PageHeader title="Grade Distribution" description={DESCRIPTION} />
                 <p className="text-destructive">You must be logged in to view this page.</p>
             </div>
@@ -63,7 +63,7 @@ export default async function GradeDistributionPage() {
     const data = await aggregateTeacherGradeSummaries({ scs: schoolFilter, schoolYear: defaultSchoolYear, term: sentTerm })
 
     return (
-        <div className="container mx-auto p-4">
+        <div className="w-full py-4">
             {/* the shared heading: Home breadcrumb, title and description */}
             <PageHeader title="Grade Distribution" description={DESCRIPTION} />
 

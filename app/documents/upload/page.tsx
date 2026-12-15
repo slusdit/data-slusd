@@ -52,7 +52,7 @@ export default async function DocumentUploadPage() {
       <Card className="mb-6">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Info className="h-5 w-5 text-blue-600" />
+            <Info className="h-5 w-5 text-primary" />
             Before you upload
           </CardTitle>
           <CardDescription>

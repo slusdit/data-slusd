@@ -203,15 +203,15 @@ const IepDropzone = () => {
       </div>
 
       {isUploading && (
-        <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-md space-y-3 w-96">
+        <div className="mt-4 p-4 notice-info border rounded-md space-y-3 w-96">
           <div className="flex justify-between items-center">
-            <p className="text-sm text-blue-700 font-medium">
+            <p className="text-sm font-medium">
               Uploading and processing files...
             </p>
-            <span className="text-sm text-blue-600 font-mono">{progress}%</span>
+            <span className="text-sm font-mono">{progress}%</span>
           </div>
           <Progress value={progress} className="w-full" />
-          <p className="text-xs text-blue-600">
+          <p className="text-xs">
             {progress < 30
               ? "Uploading files..."
               : progress < 70
@@ -224,9 +224,9 @@ const IepDropzone = () => {
       )}
 
       {uploadError && (
-        <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-md w-96">
-          <p className="text-sm text-red-700 font-semibold">Upload Error:</p>
-          <p className="text-sm text-red-600">{uploadError}</p>
+        <div className="mt-4 p-4 notice-danger border rounded-md w-96">
+          <p className="text-sm font-semibold">Upload Error:</p>
+          <p className="text-sm">{uploadError}</p>
         </div>
       )}
      
@@ -236,15 +236,15 @@ const IepDropzone = () => {
           <div
             className={`p-4 rounded-md ${
               uploadResult.status === "SUCCESS"
-                ? "bg-green-50 border border-green-200"
-                : "bg-yellow-50 border border-yellow-200"
+                ? "notice-success border"
+                : "notice-warning border"
             }`}
           >
             <p
               className={`text-sm font-semibold ${
                 uploadResult.status === "SUCCESS"
-                  ? "text-green-700"
-                  : "text-yellow-700"
+                  ? "ink-success"
+                  : "ink-warning"
               }`}
             >
               Status: {uploadResult.status}
@@ -252,8 +252,8 @@ const IepDropzone = () => {
             <p
               className={`text-sm ${
                 uploadResult.status === "SUCCESS"
-                  ? "text-green-600"
-                  : "text-yellow-600"
+                  ? "ink-success"
+                  : "ink-warning"
               }`}
             >
               {uploadResult.message}
@@ -262,32 +262,32 @@ const IepDropzone = () => {
 
           {/* Display errors if any */}
           {uploadResult.errors && uploadResult.errors.length > 0 && (
-            <div className="p-4 bg-red-50 border border-red-200 rounded-md">
+            <div className="p-4 notice-danger border rounded-md">
               <div className="flex justify-between items-center mb-3">
-                <p className="text-sm text-red-700 font-semibold">
+                <p className="text-sm font-semibold">
                   Processing Errors:
                 </p>
                 <Button
                   onClick={downloadErrorsAsExcel}
                   variant="outline"
                   size="sm"
-                  className="text-red-700 border-red-300 hover:bg-red-100"
+                  className="border-current/40 hover:bg-destructive/10"
                 >
                   <Download className="w-4 h-4 mr-2" />
                   Download Errors
                 </Button>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full border-collapse border border-red-300 bg-white rounded-lg shadow-xs">
+                <table className="w-full border-collapse border border-destructive/30 bg-card rounded-lg shadow-xs">
                   <thead>
-                    <tr className="bg-red-100">
-                      <th className="border border-red-300 px-3 py-2 text-left text-sm font-semibold text-red-800">
+                    <tr className="bg-destructive/10">
+                      <th className="border border-destructive/30 px-3 py-2 text-left text-sm font-semibold">
                         Student ID
                       </th>
-                      <th className="border border-red-300 px-3 py-2 text-left text-sm font-semibold text-red-800">
+                      <th className="border border-destructive/30 px-3 py-2 text-left text-sm font-semibold">
                         IEP Date
                       </th>
-                      <th className="border border-red-300 px-3 py-2 text-left text-sm font-semibold text-red-800">
+                      <th className="border border-destructive/30 px-3 py-2 text-left text-sm font-semibold">
                         Error Message
                       </th>
                     </tr>
@@ -296,14 +296,14 @@ const IepDropzone = () => {
                     {uploadResult.errors.map((error, index) => {
                       const parsedError = parseErrorObject(error);
                       return (
-                        <tr key={index} className="hover:bg-red-50">
-                          <td className="border border-red-300 px-3 py-2 text-sm text-red-900">
+                        <tr key={index} className="hover:bg-destructive/5">
+                          <td className="border border-destructive/30 px-3 py-2 text-sm">
                             {parsedError.stu_id || "N/A"}
                           </td>
-                          <td className="border border-red-300 px-3 py-2 text-sm text-red-900">
+                          <td className="border border-destructive/30 px-3 py-2 text-sm">
                             {parsedError.iep_date || "N/A"}
                           </td>
-                          <td className="border border-red-300 px-3 py-2 text-sm text-red-900">
+                          <td className="border border-destructive/30 px-3 py-2 text-sm">
                             {parsedError.message || "Unknown error"}
                           </td>
                         </tr>
@@ -311,7 +311,7 @@ const IepDropzone = () => {
                     })}
                   </tbody>
                 </table>
-                <p className="text-xs text-red-600 mt-2">
+                <p className="text-xs mt-2">
                   {uploadResult.errors.length} error
                   {uploadResult.errors.length !== 1 ? "s" : ""} encountered
                   during processing
@@ -346,19 +346,19 @@ const IepDropzone = () => {
                     successfulCount !== 1 ? "s" : ""
                   } successfully uploaded`;
                 })()}
-                <table className="w-full border-collapse border border-gray-300 bg-white rounded-lg shadow-xs">
+                <table className="w-full border-collapse border border-border bg-card rounded-lg shadow-xs">
                   <thead>
-                    <tr className="bg-gray-50">
-                      <th className="border border-gray-300 px-4 py-2 text-left text-sm font-semibold text-gray-700">
+                    <tr className="bg-muted">
+                      <th className="border border-border px-4 py-2 text-left text-sm font-semibold text-muted-foreground">
                         Student ID
                       </th>
-                      <th className="border border-gray-300 px-4 py-2 text-left text-sm font-semibold text-gray-700">
+                      <th className="border border-border px-4 py-2 text-left text-sm font-semibold text-muted-foreground">
                         IEP Date
                       </th>
-                      <th className="border border-gray-300 px-4 py-2 text-left text-sm font-semibold text-gray-700">
+                      <th className="border border-border px-4 py-2 text-left text-sm font-semibold text-muted-foreground">
                         Pages
                       </th>
-                      <th className="border border-gray-300 px-4 py-2 text-left text-sm font-semibold text-gray-700">
+                      <th className="border border-border px-4 py-2 text-left text-sm font-semibold text-muted-foreground">
                         File Name
                       </th>
                     </tr>
@@ -382,17 +382,17 @@ const IepDropzone = () => {
                       );
 
                       return successfulDocs.map((doc, index) => (
-                        <tr key={index} className="hover:bg-gray-50">
-                          <td className="border border-gray-300 px-4 py-2 text-sm text-gray-900">
+                        <tr key={index} className="hover:bg-muted">
+                          <td className="border border-border px-4 py-2 text-sm text-foreground">
                             {String(doc.stu_id)}
                           </td>
-                          <td className="border border-gray-300 px-4 py-2 text-sm text-gray-900">
+                          <td className="border border-border px-4 py-2 text-sm text-foreground">
                             {String(doc.iep_date)}
                           </td>
-                          <td className="border border-gray-300 px-4 py-2 text-sm text-gray-900">
+                          <td className="border border-border px-4 py-2 text-sm text-foreground">
                             {String(doc.pages)}
                           </td>
-                          <td className="border border-gray-300 px-4 py-2 text-sm text-gray-900 break-all">
+                          <td className="border border-border px-4 py-2 text-sm text-foreground break-all">
                             {String(doc.file)}
                           </td>
                         </tr>
@@ -400,7 +400,7 @@ const IepDropzone = () => {
                     })()}
                   </tbody>
                 </table>
-                <p className="text-xs text-gray-500 mt-2"></p>
+                <p className="text-xs text-muted-foreground mt-2"></p>
               </div>
             )}
         </div>

@@ -1,7 +1,7 @@
 "use client";
 
 // The home page. It is a stack of sections (snapshot cards, recently viewed,
-// favourites, categories, quick actions) that each user arranges for themselves: order
+// favourites, categories) that each user arranges for themselves: order
 // and visibility come from their saved preferences (lib/homePrefs), edited in the
 // Customize panel (home/HomeCustomizer). Everything listed here is already limited on
 // the server to what this user may open.
@@ -13,21 +13,12 @@ import { toast } from "sonner";
 import {
   ArrowRight,
   BarChart3,
-  ClipboardList,
   Download,
   ExternalLink,
-  HeartHandshake,
-  LayoutGrid,
   MoreVertical,
-  PlusCircle,
-  FileUp,
-  Settings,
   SlidersHorizontal,
-  Sparkles,
   Star,
   Table2,
-  Zap,
-  type LucideIcon,
 } from "lucide-react";
 import type { SessionUser } from "@/auth";
 import { Badge } from "@/components/ui/badge";
@@ -81,7 +72,7 @@ interface FavoriteData {
 interface DashboardProps {
   user: SessionUser;
   activeSchool?: number;
-  /** the user's role-filtered report catalogue, categories and pages */
+  /** the user's role-filtered report catalogue, categories and pages (pages: the start page choices) */
   reports?: SearchableReport[];
   categories?: ReportCategory[];
   pages?: NavPage[];
@@ -97,18 +88,6 @@ interface DashboardProps {
   snapshotCards?: Partial<Record<SnapshotMetricId, ReactNode>>;
 }
 
-const ACTION_STYLE: Record<string, { icon: LucideIcon; tile: string; tint: string }> = {
-  gradedistribution: { icon: BarChart3, tile: "bg-blue-100 dark:bg-blue-900", tint: "text-blue-600 dark:text-blue-400" },
-  interventions: { icon: HeartHandshake, tile: "bg-rose-100 dark:bg-rose-900", tint: "text-rose-600 dark:text-rose-400" },
-  assessment: { icon: ClipboardList, tile: "bg-amber-100 dark:bg-amber-900", tint: "text-amber-700 dark:text-amber-400" },
-  "doc-upload": { icon: FileUp, tile: "bg-sky-100 dark:bg-sky-900", tint: "text-sky-600 dark:text-sky-400" },
-  "iep-upload": { icon: PlusCircle, tile: "bg-green-100 dark:bg-green-900", tint: "text-green-600 dark:text-green-400" },
-  "ai-query": { icon: Sparkles, tile: "bg-purple-100 dark:bg-purple-900", tint: "text-purple-600 dark:text-purple-400" },
-  admin: { icon: Settings, tile: "bg-orange-100 dark:bg-orange-900", tint: "text-orange-600 dark:text-orange-400" },
-};
-const DEFAULT_ACTION_STYLE = { icon: LayoutGrid, tile: "bg-muted", tint: "text-muted-foreground" };
-/** Pages reached from the header already; not repeated as quick actions. */
-const NOT_QUICK_ACTIONS = ["home", "profile"];
 const NO_ORDER: string[] = [];
 const NO_METRICS: SnapshotMetricId[] = [];
 const NO_CARDS: Partial<Record<SnapshotMetricId, ReactNode>> = {};
@@ -275,7 +254,6 @@ export default function Dashboard({
 
   // ---- sections
   const visibleMetrics = prefs.metrics.filter((metric) => metric.visible && allowedMetrics.includes(metric.id));
-  const quickActions = pages.filter((page) => !NOT_QUICK_ACTIONS.includes(page.key));
 
   const sections: Record<HomeSectionId, () => ReactNode> = {
     // drawn in the top row, between the greeting and Customize, not in the stack
@@ -288,7 +266,7 @@ export default function Dashboard({
     favorites: () => (
       <section aria-labelledby="home-favorites" className="space-y-4">
         <div className="flex items-center gap-2">
-          <Star className="h-5 w-5 text-yellow-500" />
+          <Star className="h-5 w-5 fill-trim text-trim" />
           <h2 id="home-favorites" className="text-lg font-semibold">
             Favorites
           </h2>
@@ -313,7 +291,7 @@ export default function Dashboard({
                   theme={resolvedTheme}
                 />
               ) : (
-                <Card key={favorite.id} className="hover:shadow-lg transition-shadow">
+                <Card key={favorite.id} className="transition-colors hover:border-primary">
                   <CardHeader className="pb-2">
                     <Badge variant="outline" className="mb-2 text-xs w-fit">
                       {favorite.category?.label || "Report"}
@@ -339,7 +317,7 @@ export default function Dashboard({
               <li key={favorite.id}>
                 <Link
                   href={favoriteHref(favorite)}
-                  className="group flex h-full items-center gap-3 rounded-lg border bg-card px-3 py-2 transition-colors hover:border-primary"
+                  className="group flex h-full items-center gap-3 rounded-xl border border-border/70 bg-card px-3 py-2 shadow-card transition-colors hover:border-primary"
                 >
                   {favorite.chart ? (
                     <BarChart3 className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -361,39 +339,6 @@ export default function Dashboard({
 
     categories: () => <HomeCategories reports={reports} categories={categories} />,
 
-    quickActions: () =>
-      quickActions.length === 0 ? null : (
-        <section aria-labelledby="home-actions" className="space-y-3">
-          <div className="flex items-center gap-2">
-            <Zap className="h-5 w-5 text-muted-foreground" />
-            <h2 id="home-actions" className="text-lg font-semibold">
-              Quick actions
-            </h2>
-          </div>
-          <ul className="grid gap-4 grid-cols-2 lg:grid-cols-4">
-            {quickActions.map((page) => {
-              const style = ACTION_STYLE[page.key] ?? DEFAULT_ACTION_STYLE;
-              const Icon = style.icon;
-              return (
-                <li key={page.key}>
-                  <Link
-                    href={page.href}
-                    className="flex h-full items-center gap-3 rounded-lg border bg-card p-4 transition-shadow hover:shadow-lg"
-                  >
-                    <div className={`p-2 ${style.tile} rounded-lg shrink-0`}>
-                      <Icon className={`h-5 w-5 ${style.tint}`} aria-hidden="true" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-sm font-semibold">{page.title}</div>
-                      <div className="text-xs text-muted-foreground">{page.description}</div>
-                    </div>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ),
   };
 
   const nothingShown = prefs.sections.every((section) => !section.visible);
@@ -501,7 +446,7 @@ function FavoriteChartCard({
 }) {
   const href = favoriteHref(favorite);
   return (
-    <Card className="overflow-hidden hover:shadow-lg transition-shadow">
+    <Card className="overflow-hidden transition-colors hover:border-primary">
       <CardHeader className="pb-2">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">

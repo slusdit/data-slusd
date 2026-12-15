@@ -120,7 +120,7 @@ function FileResult({ item, value }: { item: Item; value: string }) {
           </span>
         )}
       </AccordionTrigger>
-      <AccordionContent className="space-y-3 border-t bg-background px-3 pt-3 text-foreground">
+      <AccordionContent className="space-y-3 border-t bg-card px-3 pt-3 text-foreground">
         {!result && <p className="text-red-700 dark:text-red-300">{item.error ?? "Upload failed"}</p>}
         {result?.message && <p>{result.message}</p>}
 

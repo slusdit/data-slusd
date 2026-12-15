@@ -24,12 +24,10 @@ const UnauthorizedButton = ({
   return (
     <div className="flex">
       {home &&
-        <div className="flex-col text-center m-auto mt-10 rounded-lg place-content-center">
-          <Image src="/logos/slusd-logo.png" alt="logo" width={300} height={300} className="" loading="eager" />
-          <div className="text-xl font-weight-800 my-5">
-            Welcome to SLUSD Data! <br />
-            Please sign in.
-          </div>
+        <div className="m-auto mt-16 flex w-full max-w-md flex-col items-center rounded-xl border border-border/70 bg-card px-8 py-10 text-center shadow-card">
+          <Image src="/logos/slusd-logo.png" alt="" width={160} height={160} loading="eager" />
+          <h1 className="mt-6 text-2xl font-bold tracking-tight">Welcome to SLUSD Data</h1>
+          <p className="mb-6 mt-1 text-muted-foreground">Sign in with your @slusd.us account.</p>
           <LoginButton user={null} />
         </div>
       }

@@ -143,15 +143,20 @@ export default function AdminTabs({
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-      <TabsList className="mb-6 flex h-auto w-full flex-wrap items-end justify-start gap-x-6 gap-y-2 bg-transparent p-0">
+      {/* Underlined tabs on one rule, like the header's tab row; group names sit above */}
+      <TabsList className="mb-6 flex h-auto w-full flex-wrap items-end justify-start gap-x-8 gap-y-2 rounded-none border-b bg-transparent p-0">
         {tabGroups.map((group) => (
-          <div key={group.label} role="group" aria-label={group.label} className="space-y-1">
+          <div key={group.label} role="group" aria-label={group.label}>
             <div className="px-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground" aria-hidden="true">
               {group.label}
             </div>
-            <div className="inline-flex h-10 items-center rounded-md bg-muted p-1 text-muted-foreground">
+            <div className="-mb-px inline-flex items-end gap-1 text-muted-foreground">
               {group.tabs.map((tab) => (
-                <TabsTrigger key={tab.id} value={tab.id} className="flex items-center gap-2">
+                <TabsTrigger
+                  key={tab.id}
+                  value={tab.id}
+                  className="flex h-10 items-center gap-2 rounded-none rounded-t-md border-b-[3px] border-transparent px-3 font-semibold hover:bg-accent hover:text-accent-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none"
+                >
                   <tab.icon className="h-4 w-4" />
                   {tab.label}
                 </TabsTrigger>

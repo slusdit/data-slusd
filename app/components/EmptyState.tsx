@@ -18,7 +18,7 @@ type Props = {
 export default function EmptyState({ icon, title, description, children, variant = "section", className = "" }: Props) {
   return (
     <div
-      className={`flex flex-col items-center justify-center rounded-lg border bg-card px-6 text-center ${
+      className={`flex flex-col items-center justify-center rounded-xl border border-border/70 bg-card px-6 text-center shadow-card ${
         variant === "page" ? "min-h-[300px] py-12" : "border-dashed py-10"
       } ${className}`}
     >

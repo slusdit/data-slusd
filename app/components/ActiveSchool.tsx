@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Check, ChevronDown, Loader2 } from "lucide-react";
 import { useSchoolYearSwitch } from "./hooks/useSchoolYearSwitch";
+import { schoolThemeFor } from "@/lib/schoolThemes";
 
 export type SelectableSchool = {
   sc: string;
@@ -26,33 +27,82 @@ interface ActiveSchoolProps {
   variant?: "header" | "card";
 }
 
+/**
+ * A school's logo, with what it needs behind it to be seen (lib/schoolThemes logoPlate):
+ * a white tile for dark or see-through logos, the school's colour for a white logo.
+ * On the header the bar is already the school's colour, so only the white tile is drawn.
+ */
+function SchoolLogo({ school, size, onHeader = false }: { school: SelectableSchool; size: number; onHeader?: boolean }) {
+  const theme = schoolThemeFor(school.sc);
+  const plate = theme?.logoPlate;
+  const image = (
+    <Image
+      src={school.logo || "/logos/slusd-logo.png"}
+      width={size}
+      height={size}
+      alt=""
+      className="h-full w-full object-contain"
+    />
+  );
+  const box = { width: size, height: size };
+  if (plate === "white") {
+    return (
+      <span style={box} className="block shrink-0 rounded-md bg-white p-0.5">
+        {image}
+      </span>
+    );
+  }
+  if (plate === "color" && !onHeader) {
+    return (
+      <span style={{ ...box, backgroundColor: theme?.color }} className="block shrink-0 rounded-md p-0.5">
+        {image}
+      </span>
+    );
+  }
+  return (
+    <span style={box} className="block shrink-0">
+      {image}
+    </span>
+  );
+}
+
 const ActiveSchool = ({ activeSchool, schools, userId, variant = "header" }: ActiveSchoolProps) => {
   const [open, setOpen] = useState(false);
   const { isPending, switchSchool } = useSchoolYearSwitch(userId);
 
   const selectableSchools = schools ?? [];
   const hasMultipleSchools = selectableSchools.length > 1;
-  const textClass = variant === "card" ? "font-semibold" : "text-mainTitle-foreground font-semibold";
+  const header = variant === "header";
 
   const handleSchoolChange = (schoolSc: string) => {
     setOpen(false);
     switchSchool(schoolSc);
   };
 
+  const logo = <SchoolLogo school={activeSchool} size={header ? 44 : 40} onHeader={header} />;
+
+  // In the header the school is the page's title: its logo, the site name in small
+  // print above, and the school's name in the largest type on the bar.
+  const name = header ? (
+    <span className="hidden min-w-0 text-left leading-tight sm:block">
+      <span className="block text-[11px] font-semibold uppercase tracking-wider text-title-foreground/75">SLUSD Data</span>
+      <span className="block max-w-[16rem] truncate text-lg font-bold text-title-foreground lg:max-w-[26rem]">
+        {activeSchool.name}
+      </span>
+    </span>
+  ) : (
+    <span className={`font-semibold ${hasMultipleSchools ? "max-w-[200px] flex-1 truncate text-left" : ""}`}>
+      {activeSchool.name}
+    </span>
+  );
+
   // If user only has one school, show static display
   if (!hasMultipleSchools) {
     return (
-      <div className="flex items-center gap-2">
-        <Image
-          src={activeSchool.logo ?? "/logos/slusd-logo.png"}
-          width={40}
-          height={40}
-          alt="School Logo"
-          className="rounded-md"
-        />
-        <span className={`${textClass} ${variant === "header" ? "hidden sm:inline" : ""}`}>
-          {activeSchool.name}
-        </span>
+      <div className={`flex min-w-0 items-center ${header ? "gap-3" : "gap-2"}`}>
+        {logo}
+        {name}
+        {header && <span className="sr-only sm:hidden">{activeSchool.name}</span>}
       </div>
     );
   }
@@ -62,43 +112,33 @@ const ActiveSchool = ({ activeSchool, schools, userId, variant = "header" }: Act
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger
         className={
-          variant === "card"
-            ? "flex w-full items-center gap-3 rounded-lg border px-3 py-2 hover:bg-muted transition-colors focus:outline-hidden"
-            : "flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-title-foreground/10 transition-colors focus:outline-hidden"
+          header
+            ? "-ml-2 flex min-w-0 items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-title-foreground/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-trim"
+            : "flex w-full items-center gap-3 rounded-lg border px-3 py-2 hover:bg-muted transition-colors focus:outline-hidden"
         }
         disabled={isPending}
         aria-label={`Active school: ${activeSchool.name}. Change school`}
       >
         {isPending ? (
-          <Loader2 className="h-8 w-8 animate-spin text-title-foreground/70" />
+          <Loader2 className={`animate-spin ${header ? "h-11 w-11 p-1.5 text-title-foreground/70" : "h-8 w-8 text-muted-foreground"}`} />
         ) : (
-          <Image
-            src={activeSchool.logo ?? "/logos/slusd-logo.png"}
-            width={40}
-            height={40}
-            alt="School Logo"
-            className="rounded-md"
-          />
+          logo
         )}
-        <span className={`${textClass} ${variant === "header" ? "hidden sm:inline" : "flex-1 text-left"} max-w-[200px] truncate`}>
-          {activeSchool.name}
-        </span>
-        <ChevronDown className={`h-4 w-4 text-title-foreground/70 transition-transform ${open ? "rotate-180" : ""}`} />
+        {name}
+        <ChevronDown
+          className={`h-4 w-4 shrink-0 transition-transform ${header ? "text-title-foreground/75" : "text-muted-foreground"} ${
+            open ? "rotate-180" : ""
+          }`}
+        />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="center" className="w-64 max-h-[70vh] overflow-y-auto">
+      <DropdownMenuContent align={header ? "start" : "center"} className="w-72 max-h-[70vh] overflow-y-auto">
         {selectableSchools.map((school) => (
           <DropdownMenuItem
             key={school.sc}
             onClick={() => handleSchoolChange(school.sc)}
             className="gap-3 py-2.5"
           >
-            <Image
-              src={school.logo || "/logos/slusd-logo.png"}
-              width={28}
-              height={28}
-              alt={school.name}
-              className="rounded-xs"
-            />
+            <SchoolLogo school={school} size={28} />
             <span className="flex-1 truncate">{school.name}</span>
             {school.sc === activeSchool.sc && (
               <Check className="h-4 w-4 text-primary" />

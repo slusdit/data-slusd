@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 function LoadingRegion({ label, children, className = "" }: { label: string; children: ReactNode; className?: string }) {
   return (
-    <div role="status" aria-busy="true" className={`container mx-auto px-4 py-6 ${className}`}>
+    <div role="status" aria-busy="true" className={`w-full py-6 ${className}`}>
       <span className="sr-only">{label}</span>
       <div aria-hidden="true" className="space-y-4">
         {children}
@@ -29,7 +29,7 @@ function HeaderSkeleton() {
 /** A table: header row and a block of rows. */
 function TableSkeleton({ rows = 10 }: { rows?: number }) {
   return (
-    <div className="overflow-hidden rounded-md border">
+    <div className="overflow-hidden rounded-xl border border-border/70 bg-card shadow-card">
       <Skeleton className="h-10 w-full rounded-none" />
       <div className="space-y-2 p-3">
         {Array.from({ length: rows }).map((_, index) => (
@@ -69,7 +69,7 @@ export function CardGridSkeleton({ label = "Loading", cards = 9 }: { label?: str
       <HeaderSkeleton />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: cards }).map((_, index) => (
-          <div key={index} className="space-y-2 rounded-lg border p-6">
+          <div key={index} className="space-y-2 rounded-xl border border-border/70 bg-card p-6 shadow-card">
             <Skeleton className="h-5 w-3/4" />
             <Skeleton className="h-4 w-full" />
             <Skeleton className="h-4 w-2/3" />

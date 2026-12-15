@@ -8,6 +8,7 @@
 // app enforces (lib/authorization-scope), so the table says so in its own row rather
 // than leaving an empty column to be read as "nobody".
 import { useMemo, useState } from "react";
+import FillHeight from "./FillHeight";
 import { toast } from "sonner";
 import { TriangleAlert } from "lucide-react";
 import { setCategoryRoleAccess } from "@/lib/actions/adminAccess";
@@ -85,7 +86,7 @@ export default function CategoryAccessMatrix({ categories, roles, reportCounts =
         everything, and a report can carry extra roles of its own (see the Reports tab).
       </p>
       {nothingMatches && <p className="text-sm text-muted-foreground">No role or category matches the search, so all are shown.</p>}
-      <div className="max-h-[calc(100vh-340px)] min-h-[320px] overflow-auto rounded-lg border">
+      <FillHeight mode="max" min={240} fallback="max-h-[70vh]" className="overflow-auto rounded-lg border bg-card">
         <table className="border-separate border-spacing-0 text-sm">
           <caption className="sr-only">Role access to report categories</caption>
           <thead>
@@ -109,11 +110,11 @@ export default function CategoryAccessMatrix({ categories, roles, reportCounts =
               ))}
             </tr>
             <tr>
-              <th scope="row" className="sticky left-0 top-[3.25rem] z-30 border-b border-r bg-background px-3 py-1.5 text-left text-xs font-normal text-muted-foreground">
+              <th scope="row" className="sticky left-0 top-[3.25rem] z-30 border-b border-r bg-card px-3 py-1.5 text-left text-xs font-normal text-muted-foreground">
                 Open to
               </th>
               {shownCategories.map((category) => (
-                <td key={category.id} className="sticky top-[3.25rem] z-10 border-b bg-background px-2 py-1.5 text-center text-xs">
+                <td key={category.id} className="sticky top-[3.25rem] z-10 border-b bg-card px-2 py-1.5 text-center text-xs">
                   {category.roles.length === 0 ? (
                     <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/60 bg-amber-50 px-2 py-0.5 font-medium text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
                       <TriangleAlert className="h-3 w-3" aria-hidden="true" />
@@ -133,7 +134,7 @@ export default function CategoryAccessMatrix({ categories, roles, reportCounts =
               <tr key={role.id} className="group">
                 <th
                   scope="row"
-                  className="sticky left-0 z-10 whitespace-nowrap border-b border-r bg-background px-3 py-1.5 text-left font-normal group-hover:bg-muted"
+                  className="sticky left-0 z-10 whitespace-nowrap border-b border-r bg-card px-3 py-1.5 text-left font-normal group-hover:bg-muted"
                   title={role.role}
                 >
                   {formatRole(role)}
@@ -159,7 +160,7 @@ export default function CategoryAccessMatrix({ categories, roles, reportCounts =
             ))}
           </tbody>
         </table>
-      </div>
+      </FillHeight>
     </div>
   );
 }

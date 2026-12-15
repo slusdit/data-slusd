@@ -17,7 +17,7 @@ export default async function InterventionsPage() {
   const result = await loadInterventions();
 
   return (
-    <div className="w-full px-2 py-4">
+    <div className="w-full py-4">
       <PageHeader title="Student Interventions" crumbLabel="Interventions" description={DESCRIPTION} />
       {!result.ok ? (
         <EmptyState
@@ -30,7 +30,7 @@ export default async function InterventionsPage() {
           {result.truncated && (
             <div
               role="status"
-              className="mb-4 flex items-start gap-3 rounded-md border border-amber-400/60 bg-amber-50 p-4 text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-200"
+              className="mb-4 flex items-start gap-3 notice-warning rounded-md border p-4"
             >
               <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0" />
               <p className="text-sm">

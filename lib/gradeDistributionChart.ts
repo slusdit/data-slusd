@@ -53,6 +53,8 @@ const tooltipLine = (label: string, value: string) =>
     label
   )}</span><span>${escapeHtml(value)}</span></div>`;
 
+// the chart sits on a card; the library's own background is a different shade
+const CARD_BACKGROUND = { visible: false };
 const baseTheme = (theme?: string) => (theme === "dark" ? "ag-sheets-dark" : "ag-sheets");
 
 export function buildGradeBarOptions({ rows, title, theme }: Input) {
@@ -63,6 +65,7 @@ export function buildGradeBarOptions({ rows, title, theme }: Input) {
   return {
     title: { text: title },
     data,
+    background: CARD_BACKGROUND,
     theme: {
       baseTheme: baseTheme(theme),
       palette: { fills: STACK_ORDER.map((band) => BAND_FILL[band]), strokes: ["gray"] },
@@ -123,6 +126,7 @@ export function buildGradeHeatmapOptions({ rows, title, theme }: Input) {
   return {
     title: { text: title },
     data,
+    background: CARD_BACKGROUND,
     theme: baseTheme(theme),
     series: [
       {

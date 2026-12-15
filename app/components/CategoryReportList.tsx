@@ -5,15 +5,14 @@
 // `reports` comes from the server already limited to what the signed-in user may open
 // (lib/reportCatalogue); the filter only narrows that list in the browser.
 import { useMemo, useState } from "react";
-import Link from "next/link";
-import { BarChart3, Search, Table2, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import EmptyState from "@/app/components/EmptyState";
 import { Input } from "@/components/ui/input";
-import { reportHref, searchReports, type SearchableReport } from "@/lib/reportSearch";
+import ReportCard, { type CardReport } from "@/app/components/ReportCard";
+import { searchReports } from "@/lib/reportSearch";
 
-type CategoryReport = SearchableReport & { chart?: boolean };
+type CategoryReport = CardReport;
 
 /** Below this many reports the whole list is in view, so the filter box is left out. */
 const FILTER_FROM = 7;
@@ -56,29 +55,11 @@ export default function CategoryReportList({ reports }: { reports: CategoryRepor
         </EmptyState>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {shown.map((report) => {
-            const Icon = report.chart ? BarChart3 : Table2;
-            return (
-              <li key={report.id}>
-                <Link href={reportHref(report)} className="group block h-full">
-                  <Card className="h-full transition-colors group-hover:border-primary">
-                    <CardHeader>
-                      <CardTitle className="flex items-start gap-2 text-base">
-                        <span title={report.chart ? "Chart and table" : "Table"} className="mt-0.5 shrink-0">
-                          <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                          <span className="sr-only">{report.chart ? "Chart and table: " : "Table: "}</span>
-                        </span>
-                        <span className="group-hover:text-primary">{report.name}</span>
-                      </CardTitle>
-                      {report.description && (
-                        <CardDescription className="line-clamp-3">{report.description}</CardDescription>
-                      )}
-                    </CardHeader>
-                  </Card>
-                </Link>
-              </li>
-            );
-          })}
+          {shown.map((report) => (
+            <li key={report.id}>
+              <ReportCard report={report} />
+            </li>
+          ))}
         </ul>
       )}
     </div>

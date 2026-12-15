@@ -38,48 +38,65 @@
 }
 
 @layer base {
-  :root {
+  /*
+    Colour tokens (HSL channels, used as hsl(var(--x)) through tailwind.config.ts).
 
+    The look: a tinted page (--background) with near-white cards (--card) that lift off
+    it (--shadow-card), under a solid school-colour header (--title) trimmed with a
+    line of the school's second colour (--trim).
+
+    A school theme only needs to restate the "School colours" group, for light and
+    for dark; everything else is neutral and follows along.
+  */
+  :root {
     /* Globals */
     --scrollbar-width: 0px;
-    
-    /* TODO: ADD SCHOOL PRIMARY & SECONDARY COLORS */
+    --radius: 0.625rem;
 
-    --background: 210 20% 100%;
-    --foreground: 0 0% 11%;
-    
-    --card: 223 15% 95%;
-    --card-foreground: 222.2 84% 4.9%;
-    
+    /* School colours (district default: navy and gold) */
+    --title: 238 49% 33%;             /* header bar */
+    --title-foreground: 0 0% 100%;    /* ink on the header */
+    --trim: 43 96% 56%;               /* line under the header, highlights */
+    --trim-foreground: 232 40% 14%;   /* ink on the trim colour */
+    --primary: 238 49% 33%;           /* buttons, links, selected things */
+    --primary-foreground: 0 0% 100%;
+    --ring: 238 49% 45%;
+
+    /* kept for older class names; same ink as --title-foreground */
+    --mainTitle: var(--title);
+    --mainTitle-foreground: var(--title-foreground);
+
+    /* Surfaces */
+    --background: 226 30% 93%;
+    --foreground: 232 36% 14%;
+
+    --card: 225 40% 99%;
+    --card-foreground: 232 36% 14%;
+
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    
-    --primary: 210 61% 38%;
-    --primary-foreground: 210 40% 98%;
-    
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    --popover-foreground: 232 36% 14%;
 
-    --title: 210 61% 28%;
-    --title-foreground: 210 40% 12%;
+    --secondary: 226 30% 91%;
+    --secondary-foreground: 232 40% 18%;
 
-    --main-title: 210 40% 98%;
-    --mainTitle-foreground: 210 40% 98%;
-    
-    --muted: 210 40% 70%;
-    --mutedToreground: 215.4 16.3% 46.9%;
-   
-    --accent: 210 40% 90%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-   
+    --muted: 226 28% 92%;
+    --muted-foreground: 230 14% 38%;
+
+    --accent: 226 42% 90%;
+    --accent-foreground: 238 49% 24%;
+
+    --border: 226 22% 85%;
+    --input: 226 18% 74%;
+
+    --shadow-card: 0 1px 2px hsl(232 40% 20% / 0.06), 0 10px 28px -10px hsl(232 40% 20% / 0.22);
+
+    /* Status */
     --destructive: 354 99% 38%;
     --destructive-foreground: 210 40% 98%;
     --destructive-highlight: 354 50% 85%;
-   
-    --border: 214.3 31.8% 80.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83.2% 53.3%;
-    --radius: 0.3rem;
+
+    --success: 150 62% 30%;
+    --success-foreground: 0 0% 100%;
 
     --spotlight: 150 60% 50%;
     --spotlight-foreground: 0 0% 11%;
@@ -89,97 +106,59 @@
     --warning-foreground: 0 0% 11%;
     --warning-highlight: 29 70% 90%;
   }
-  /* 
-  Original Light Theme
-  :root {
-    --background: 100 40% 100%;
-    --foreground: 222.2 84% 4.9%;
-    
-    --card: 223 15% 95%;
-    --card-foreground: 222.2 84% 4.9%;
-    
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    
-    --primary: 221.2 83.2% 53.3%;
-    --primary-foreground: 210 40% 98%;
-    
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-
-    --title: 217 66% 17%;
-    --title-foreground: 210 40% 98%;
-    
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-   
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-   
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-   
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83.2% 53.3%;
-    --radius: 0.3rem;
-
-    --spotlight: 142 62% 61%;
-    --spotlight-foreground: 142 4% 6%;
-  } */
 
   .dark {
-    /* --background: 0 0% 11%; */
-    --background: 223 5% 10%;
-    --foreground: 210 40% 98%;
-   
-    --card: 222.2 15% 15%;
-    --card-foreground: 210 40% 98%;
-    
-    --popover: 222.2 5% 10%;
-    --popover-foreground: 210 40% 98%;
-    
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 222.2 47.4% 11.2%;
+    /* School colours */
+    --title: 238 46% 21%;
+    --title-foreground: 0 0% 100%;
+    --trim: 43 96% 56%;
+    --trim-foreground: 232 40% 12%;
+    --primary: 231 90% 78%;
+    --primary-foreground: 234 45% 14%;
+    --ring: 231 90% 72%;
 
-    
-    --secondary: 217.2 30.6% 10%;
-    --secondary-foreground: 210 40% 98%;
-    
-    --title: 217 66% 17%;
-    --title-foreground: 210 40% 98%;
+    /* Surfaces */
+    --background: 234 30% 8%;
+    --foreground: 226 40% 96%;
 
-    --mainTitle: 217 66% 17%;
-    --mainTitle-foreground: 210 40% 98%;
+    --card: 234 26% 14%;
+    --card-foreground: 226 40% 96%;
 
-    --muted: 217.2 32.6% 20%;
-    --muted-foreground: 215 20.2% 65.1%;
-    
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    
-    --destructive: 0 62.8% 30.6%;
+    --popover: 234 26% 16%;
+    --popover-foreground: 226 40% 96%;
+
+    --secondary: 234 24% 21%;
+    --secondary-foreground: 226 40% 96%;
+
+    --muted: 234 22% 20%;
+    --muted-foreground: 228 20% 72%;
+
+    --accent: 234 28% 24%;
+    --accent-foreground: 226 40% 98%;
+
+    --border: 234 20% 24%;
+    --input: 234 16% 40%;
+
+    --shadow-card: 0 1px 2px hsl(240 60% 2% / 0.5), 0 12px 28px -10px hsl(240 60% 2% / 0.85);
+
+    /* Status */
+    --destructive: 0 72% 51%;
     --destructive-foreground: 210 40% 98%;
-    --destructive-highlight: 0 50% 10%;
-    
+    --destructive-highlight: 0 50% 14%;
+
+    --success: 150 55% 45%;
+    --success-foreground: 150 60% 6%;
+
     --warning: 29 89% 58%;
     --warning-foreground: 0 0% 11%;
-    --warning-highlight: 29 50% 10%; 
+    --warning-highlight: 29 50% 12%;
 
     --spotlight: 145 77% 30%;
     --spotlight-foreground: 0 0% 5%;
-    --spotlight-highlight: 145 20% 12%;
-
-    --border: 217.2 22.6% 17.5%;
-    --input: 217.2 15% 71%;
-    --ring: 224.3 76.3% 48%;
-
-    
-
+    --spotlight-highlight: 145 20% 14%;
   }
 }
 
- 
 @layer base {
   * {
     @apply border-border;
@@ -191,6 +170,12 @@
 @layer utilities {
   html {
     overflow-y: auto;
+  }
+  /* paper is white, whatever the theme */
+  @media print {
+    body {
+      background: #fff;
+    }
   }
   .no-scrollbar::-webkit-scrollbar {
     display: none;
@@ -238,6 +223,48 @@
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+}
+
+/* Status colours: notices (a tinted block with its own text colour) and inline text.
+   These do not change with the school theme: red still means something went wrong. */
+:root {
+  --ink-info: 212 80% 34%;
+  --ink-success: 150 70% 24%;
+  --ink-warning: 32 90% 28%;
+  --ink-danger: 354 85% 36%;
+}
+.dark {
+  --ink-info: 212 90% 74%;
+  --ink-success: 150 55% 62%;
+  --ink-warning: 40 92% 64%;
+  --ink-danger: 0 90% 76%;
+}
+.ink-info { color: hsl(var(--ink-info)); }
+.ink-success { color: hsl(var(--ink-success)); }
+.ink-warning { color: hsl(var(--ink-warning)); }
+.ink-danger { color: hsl(var(--ink-danger)); }
+.notice-info,
+.notice-success,
+.notice-warning,
+.notice-danger {
+  color: hsl(var(--notice));
+  background-color: hsl(var(--notice) / 0.09);
+  border-color: hsl(var(--notice) / 0.4);
+}
+.notice-info { --notice: var(--ink-info); }
+.notice-success { --notice: var(--ink-success); }
+.notice-warning { --notice: var(--ink-warning); }
+.notice-danger { --notice: var(--ink-danger); }
+
+/* Data grids lift off the page like cards do. Not when the grid already sits in a card,
+   a dialog or a side panel, or is the detail grid inside another grid. */
+.ag-root-wrapper {
+  box-shadow: var(--shadow-card);
+}
+.shadow-card .ag-root-wrapper,
+[role="dialog"] .ag-root-wrapper,
+.ag-details-row .ag-root-wrapper {
+  box-shadow: none;
 }
 
 /* Report chart zoom buttons (lib/chartOptions enables zoom): AG Charts centres them over

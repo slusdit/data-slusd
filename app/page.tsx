@@ -1,9 +1,7 @@
 import { auth, SessionUser } from "@/auth";
-import { QueryWithCategory } from "./components/QueryBar";
 import prisma from "@/lib/db";
 import { getReportCatalogueFor } from "@/lib/reportCatalogue";
 import Dashboard from "./components/Dashboard";
-import ReportsSidebar from "./components/ReportsSidebar";
 import { snapshotCards } from "./components/home/HomeSnapshot";
 import { StartPageRedirect } from "./components/home/StartPage";
 import { resolveStartPage, snapshotMetricsFor } from "@/lib/homePrefs";
@@ -38,7 +36,6 @@ export default async function Home() {
     prisma.schoolInfo.findUnique({ where: { sc: String(user.activeSchool) }, select: { name: true } }),
     getUserSettings(user),
   ]);
-  const queries = catalogue.queries as unknown as QueryWithCategory[];
   const pages = navPagesFor(user);
 
   // Snapshot cards: only the ones this user turned on AND may see are queried. Each
@@ -56,16 +53,8 @@ export default async function Home() {
     <>
       <StartPageRedirect href={start?.href ?? null} />
 
-      {/* Slide-out Reports Sidebar */}
-      <ReportsSidebar
-        categories={catalogue.categories}
-        queries={queries}
-        user={session.user as any}
-        session={session}
-      />
-
       {/* Main Dashboard (the root layout provides the <main> landmark) */}
-      <div className="min-h-[calc(100vh-4rem)]">
+      <div className="min-h-[calc(100vh-8rem)]">
         <Dashboard
           user={user}
           activeSchool={user.activeSchool}

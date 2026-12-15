@@ -15,6 +15,7 @@ import { useTheme } from "next-themes";
 import { AgGridReact, type CustomCellRendererProps } from "ag-grid-react";
 import type { ColDef } from "ag-grid-community";
 import { ADMIN_GRID_HEIGHT, ADMIN_STATUS_BAR } from "@/app/components/adminGrid";
+import FillHeight from "@/app/components/FillHeight";
 import { adminGridTheme } from "@/lib/agGridTheme";
 import GridSearchInput from "./GridSearchInput";
 import { Button } from "@/components/ui/button";
@@ -335,7 +336,7 @@ export default function RoleAdminGrid({ roles: initialRoles }: RoleAdminGridProp
         </Button>
       </div>
 
-      <div className={`${ADMIN_GRID_HEIGHT} w-full`}>
+      <FillHeight fallback={ADMIN_GRID_HEIGHT} gap={28} className="w-full">
         <AgGridReact<RoleRow>
           rowData={roles}
           columnDefs={COLUMN_DEFS}
@@ -348,7 +349,7 @@ export default function RoleAdminGrid({ roles: initialRoles }: RoleAdminGridProp
           statusBar={ADMIN_STATUS_BAR}
           overlayNoRowsTemplate="No roles yet."
         />
-      </div>
+      </FillHeight>
 
       {/* Add */}
       <Dialog open={addOpen} onOpenChange={setAddOpen}>

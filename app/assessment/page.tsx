@@ -14,7 +14,7 @@ export default function AssessmentPage() {
           </span>
         }
       />
-      <div className="bg-card flex flex-col items-center justify-center rounded-lg border p-12 text-center">
+      <div className="bg-card flex flex-col items-center justify-center rounded-xl border border-border/70 p-12 text-center shadow-card">
         <div className="bg-muted mb-4 flex h-14 w-14 items-center justify-center rounded-full">
           <ClipboardList className="text-muted-foreground h-7 w-7" />
         </div>

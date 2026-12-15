@@ -2,6 +2,7 @@
 // Registers AG Grid Enterprise modules + licence for this grid (finding P1)
 import "@/app/components/providers/agGridSetup";
 import { ADMIN_GRID_HEIGHT, ADMIN_STATUS_BAR } from "@/app/components/adminGrid";
+import FillHeight from "@/app/components/FillHeight";
 
 // Admin Reports tab: every saved report, which category it is in and who can open it.
 //
@@ -98,7 +99,7 @@ const accessOf = (query: AdminQuery, context: GridContext): ReportAccess =>
   });
 
 const EVERYONE_BADGE =
-  "inline-flex items-center gap-1 rounded-full border border-amber-400/60 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-950/40 dark:text-amber-200";
+  "inline-flex items-center gap-1 rounded-full border border-current/50/60 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-950/40 dark:text-amber-200";
 
 function NameCell({ data, value, context }: CustomCellRendererProps<AdminQuery, string, GridContext>) {
   if (!data) return null;
@@ -106,7 +107,7 @@ function NameCell({ data, value, context }: CustomCellRendererProps<AdminQuery, 
     <Link
       href={`/query/${categoryOf(data, context)?.value?.toLowerCase() || "general"}/${data.id}`}
       target="_blank"
-      className="text-blue-500 hover:underline flex items-center gap-1"
+      className="text-primary hover:underline flex items-center gap-1"
     >
       {value}
       <ExternalLink className="h-3 w-3" />
@@ -170,7 +171,7 @@ function ActionsCell({ data, context }: CustomCellRendererProps<AdminQuery, unkn
         variant="ghost"
         size="sm"
         onClick={() => context.onDelete(data)}
-        className="h-7 w-7 p-0 text-red-500 hover:text-red-700"
+        className="h-7 w-7 p-0 text-destructive hover:text-destructive/80"
         aria-label={`Delete ${data.name}`}
         title="Delete"
       >
@@ -587,7 +588,7 @@ export default function QueryAdminGrid({ dataIn, categories, session }: QueryAdm
         </div>
       </div>
 
-      <div className={`${ADMIN_GRID_HEIGHT} w-full`}>
+      <FillHeight fallback={ADMIN_GRID_HEIGHT} gap={28} className="w-full">
         <AgGridReact<AdminQuery>
           ref={gridRef}
           rowData={queries}
@@ -608,7 +609,7 @@ export default function QueryAdminGrid({ dataIn, categories, session }: QueryAdm
           getRowId={(params) => params.data.id}
           statusBar={ADMIN_STATUS_BAR}
         />
-      </div>
+      </FillHeight>
 
       {/* Edit / Duplicate (react-hook-form + zod, finding U12) */}
       <EditQueryDialog

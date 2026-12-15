@@ -13,6 +13,7 @@ import {
 import EmulationBanner from "./components/EmulationBanner";
 import StudentPanelHost from "./components/StudentPanel";
 import { StartPageMarker } from "./components/home/StartPage";
+import { schoolThemeCss } from "@/lib/schoolThemes";
 
 const fontSans = FontSans({
   subsets: ["latin"],
@@ -33,10 +34,13 @@ export default async function RootLayout({
   const session = await auth()
   const user = session?.user as SessionUser | undefined;
   const isEmulating = user?.isEmulating && user?.emulatingUser && user?.realUser;
+  // the active school's colours, over the district theme in globals.css
+  const schoolCss = schoolThemeCss(user?.activeSchool);
 
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${fontSans.className} w-full bg-card/90 flex flex-col min-h-screen`} suppressHydrationWarning>
+      <body className={`${fontSans.className} w-full bg-background flex flex-col min-h-screen`} suppressHydrationWarning>
+        {schoolCss && <style dangerouslySetInnerHTML={{ __html: schoolCss }} />}
         <ThemeProvider
           attribute="class"
           defaultTheme="light"
@@ -49,7 +53,7 @@ export default async function RootLayout({
               {/* First stop for keyboard users: jump past the header */}
               <a
                 href="#main-content"
-                className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground focus:shadow-lg focus:ring-2 focus:ring-ring"
+                className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-card focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground focus:shadow-lg focus:ring-2 focus:ring-ring"
               >
                 Skip to main content
               </a>
@@ -60,11 +64,26 @@ export default async function RootLayout({
                   realUser={user.realUser}
                 />
               )}
-              <div className={`sticky ${isEmulating ? 'top-[32px]' : 'top-0'} z-40`}>
+              {/* the emulation banner is fixed over the top 32px; keep the header clear of it */}
+              {isEmulating && <div aria-hidden="true" className="h-8 shrink-0" />}
+              {/* Signed in, the header's top row (4.5rem: school, search, year, user) scrolls away
+                  and only the tab row stays stuck to the top, so grids keep their height. */}
+              <div
+                className={`sticky z-40 ${
+                  session
+                    ? isEmulating
+                      ? 'top-[calc(32px-4.5rem)]'
+                      : 'top-[-4.5rem]'
+                    : isEmulating
+                      ? 'top-[32px]'
+                      : 'top-0'
+                }`}
+              >
                 <MainHeader session={session} />
               </div>
               <main id="main-content" tabIndex={-1} className={`outline-hidden flex-grow flex justify-center overflow-y-auto ${isEmulating ? 'pt-0' : ''}`}>
-                <div className="px-4 w-[95%] lg:w-[90%] bg-background">
+                {/* the page column; MainHeader lines its content up with it */}
+                <div className="w-full px-3 sm:px-5 lg:px-8">
                   {session ? children :
                     <UnauthorizedButton
                       home

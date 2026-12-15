@@ -37,7 +37,7 @@ export default async function Profile() {
     return (
         <div className="container mx-auto py-6">
             <PageHeader title="Profile" />
-            <div className="bg-card max-w-md rounded-lg border p-6 space-y-6">
+            <div className="bg-card max-w-md rounded-xl border border-border/70 p-6 space-y-6 shadow-card">
                 <div>
                     <p className="text-lg font-semibold">{user.name}</p>
                     <p className="text-muted-foreground text-sm">{user.email}</p>

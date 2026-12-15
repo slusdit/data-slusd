@@ -126,6 +126,8 @@ export function buildChartOptions({
     ...(height !== undefined ? { height } : {}),
     ...(showTitle && !isCompact ? { title: { text: title || "Data Chart", fontSize: 16 } } : {}),
     theme: theme === "dark" ? `${BASE_THEME}-dark` : BASE_THEME,
+    // the chart sits on a card; the library's own background is a different shade
+    background: { visible: false },
     data,
   };
 

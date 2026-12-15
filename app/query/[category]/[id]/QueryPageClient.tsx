@@ -11,6 +11,7 @@ import type { AgChartInstance } from "ag-charts-community";
 import ExportChartButton from "@/app/components/ExportChartButton";
 import type { GridApi } from "ag-grid-community";
 import { toast } from "sonner";
+import FillHeight from "@/app/components/FillHeight";
 import ReportDataGrid, {
   ReportDataGridHandle,
   exportGridCsv,
@@ -438,7 +439,7 @@ export default function QueryPageClient({
   // Error state
   if (error) {
     return (
-      <div className="container mx-auto px-4 py-6">
+      <div className="w-full py-6">
         <div role="alert" className="flex flex-col items-center justify-center min-h-[400px] text-center">
           <AlertCircle className="h-16 w-16 text-destructive mb-4" />
           <h2 className="text-xl font-semibold mb-2">Something went wrong</h2>
@@ -454,7 +455,7 @@ export default function QueryPageClient({
   // Nothing came back: say so, and keep the way out (breadcrumb) and the way to retry
   if (!data || data.length === 0) {
     return (
-      <div className="container mx-auto px-4 py-6">
+      <div className="w-full py-6">
         <PageHeader
           title={query.name}
           description={query.description || undefined}
@@ -480,13 +481,13 @@ export default function QueryPageClient({
     );
   }
 
-  // Render grid (finding U1): shared ReportDataGrid, responsive height (fills the
-  // viewport on desktop, 70% of it on small screens instead of a fixed calc)
-  const renderGrid = (minHeight: string = "400px") =>
+  // Render grid (finding U1): shared ReportDataGrid. FillHeight gives it the room left in
+  // the window, so the grid scrolls and the page does not (70% of the screen on phones).
+  const renderGrid = (min: number = 280, gap: number = 26) =>
     showCards ? (
       <ReportCardList rows={data} hiddenColumns={hiddenColumns} totals={pinnedBottomRow?.[0]} />
     ) : (
-    <div className="w-full h-[70vh] md:h-[calc(100vh-280px)]" style={{ minHeight }}>
+    <FillHeight min={min} gap={gap} className="w-full">
       <ReportDataGrid
         ref={gridRef}
         rows={data}
@@ -497,7 +498,7 @@ export default function QueryPageClient({
         onSelectionChanged={setSelectedRows}
         onFilteredRowsChanged={setFilteredData}
       />
-    </div>
+    </FillHeight>
     );
 
   // Leaving the table drops its filters and selection, so counts, chart and totals go back to every row
@@ -519,7 +520,7 @@ export default function QueryPageClient({
   );
 
   return (
-    <div className="container mx-auto px-4 py-6 space-y-4 print:p-0">
+    <div className="w-full py-4 space-y-3 print:p-0">
       {/* Print styles */}
       <style jsx global>{`
         @media print {
@@ -538,6 +539,10 @@ export default function QueryPageClient({
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink href="/">Home</BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbLink href="/reports">Reports</BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           {query.category && (
@@ -559,7 +564,7 @@ export default function QueryPageClient({
       {truncated && (
         <div
           role="status"
-          className="no-print rounded-md border border-yellow-500/50 bg-yellow-500/10 px-4 py-3 text-sm"
+          className="no-print notice-warning rounded-md border px-4 py-3 text-sm"
         >
           <span className="font-semibold">Showing the first {MAX_ROWS_LABEL} rows.</span> This report
           returned more rows than can be displayed; refine the query or add filters to see a
@@ -816,10 +821,10 @@ export default function QueryPageClient({
 
           <TabsContent value="both" className="mt-4 space-y-4">
             <Card>
-              <CardContent className="p-4">{renderChart(300)}</CardContent>
+              <CardContent className="p-4">{renderChart(260)}</CardContent>
             </Card>
             <Card className="print-break">
-              <CardContent className="p-4">{renderGrid("400px")}</CardContent>
+              <CardContent className="p-4">{renderGrid(240, 42)}</CardContent>
             </Card>
           </TabsContent>
 

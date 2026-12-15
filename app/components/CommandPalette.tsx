@@ -48,6 +48,8 @@ export default function CommandPalette({ reports, pages, favoriteIds = NO_FAVORI
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey)) {
         event.preventDefault();
+        // the search box scrolls away with the top of the header; bring it back
+        window.scrollTo({ top: 0 });
         inputRef.current?.focus();
         inputRef.current?.select();
       }
@@ -95,8 +97,8 @@ export default function CommandPalette({ reports, pages, favoriteIds = NO_FAVORI
     >
       {/* matching and ranking are done by lib/reportSearch, not by the list component */}
       <Command shouldFilter={false} label="Search reports and pages" className="overflow-visible bg-transparent text-sm font-normal">
-        {/* mainTitle-foreground is the header's light ink in every theme (title-foreground is dark in light mode) */}
-        <div className="flex h-9 w-9 items-center rounded-md border border-mainTitle-foreground/40 bg-mainTitle-foreground/15 px-2.5 text-mainTitle-foreground transition-[width,background-color] focus-within:w-52 focus-within:bg-mainTitle-foreground/25 focus-within:ring-2 focus-within:ring-mainTitle-foreground/70 hover:bg-mainTitle-foreground/25 md:w-56 md:focus-within:w-56 lg:w-80 lg:focus-within:w-80">
+        {/* title-foreground is the ink on the header bar in every theme */}
+        <div className="flex h-9 w-9 items-center rounded-md border border-title-foreground/40 bg-title-foreground/15 px-2.5 text-title-foreground transition-[width,background-color] focus-within:w-40 focus-within:bg-title-foreground/25 focus-within:ring-2 focus-within:ring-title-foreground/70 hover:bg-title-foreground/25 md:w-56 md:focus-within:w-56 lg:w-80 lg:focus-within:w-80">
           <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
           <CommandPrimitive.Input
             ref={inputRef}
@@ -106,19 +108,21 @@ export default function CommandPalette({ reports, pages, favoriteIds = NO_FAVORI
               setOpen(true);
             }}
             placeholder="Search reports..."
-            className="ml-2 h-full w-full min-w-0 bg-transparent text-sm font-normal text-mainTitle-foreground outline-hidden placeholder:text-mainTitle-foreground/75"
+            className="ml-2 h-full w-full min-w-0 bg-transparent text-sm font-normal text-title-foreground outline-hidden placeholder:text-title-foreground/75"
           />
           {!open && (
-            <kbd className="ml-2 hidden shrink-0 rounded border border-mainTitle-foreground/40 px-1.5 text-xs lg:inline" aria-hidden="true">
+            <kbd className="ml-2 hidden shrink-0 rounded border border-title-foreground/40 px-1.5 text-xs lg:inline" aria-hidden="true">
               Ctrl K
             </kbd>
           )}
         </div>
         {open && (
           <CommandList
-            // keep focus in the input while a result is clicked
+            // keep focus in the input while a result is clicked. The box sits right of centre
+            // in the header, so on phone-width screens the list spans the screen instead of
+            // hanging off the box.
             onMouseDown={(event) => event.preventDefault()}
-            className="absolute left-0 top-full z-50 mt-1 max-h-[min(420px,70vh)] w-[min(28rem,calc(100vw-1rem))] rounded-lg border bg-popover text-popover-foreground shadow-lg"
+            className="absolute left-0 top-full z-50 mt-1 max-h-[min(420px,70vh)] w-[min(28rem,calc(100vw-1rem))] rounded-lg border bg-popover text-popover-foreground shadow-lg max-md:fixed max-md:inset-x-2 max-md:top-auto max-md:w-auto"
           >
             <CommandEmpty>No reports or pages match.</CommandEmpty>
             {shownReports.length > 0 && (
